@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urban Air Quality Assistant — Live AQI, Safe-Window &amp; Gemini Health Advisor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Demo Fallback / AI Mode Status Banner -->
+  <div
+    id="demo-banner"
+    class="hidden bg-amber-950 text-amber-50 border-b border-amber-800 px-4 py-3"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+      <div class="flex items-start sm:items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wide shrink-0">
+          Demo Fallback Mode
+        </span>
+        <p id="demo-banner-text" class="font-medium"></p>
+      </div>
+      <span class="text-xs text-amber-200 shrink-0">Live Open-Meteo AQI active</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-sky-700 text-white flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Urban Air Quality Assistant
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Real-time Open-Meteo pollutant telemetry, 24h safe-window planner &amp; Gemini AI health advisor
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <span
+          id="ai-mode-pill"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300"
+          aria-live="polite"
+        >
+          <span class="w-2 h-2 rounded-full bg-slate-500" aria-hidden="true"></span>
+          Checking AI mode...
+        </span>
+
+        <!-- City-to-City Comparison Toggle -->
+        <button
+          id="compare-toggle-btn"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 transition"
+        >
+          <span aria-hidden="true">⇄</span>
+          <span>Compare Two Cities</span>
+          <span id="compare-toggle-state" class="px-2 py-0.5 rounded text-xs font-bold bg-slate-200 text-slate-800">OFF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Search, Quick-Select & Geolocation Controls -->
+    <section aria-labelledby="search-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h2 id="search-heading" class="text-base font-bold text-slate-900">
+          Select City or Use Current Location
+        </h2>
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick-select Indian cities">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-600 mr-1">Quick Select:</span>
+          <button type="button" data-city="Madurai" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-slate-100 text-slate-900 hover:bg-sky-50" aria-pressed="true">Madurai</button>
+          <button type="button" data-city="Delhi" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Delhi</button>
+          <button type="button" data-city="Bengaluru" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Bengaluru</button>
+          <button type="button" data-city="Chennai" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Chennai</button>
+          <button type="button" data-city="Mumbai" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Mumbai</button>
+        </div>
+      </div>
+
+      <form id="city-search-form" class="flex flex-col sm:flex-row gap-3" role="search" aria-label="City air quality search">
+        <div class="flex-1">
+          <label for="city-input" class="sr-only">Enter any global or Indian city name</label>
+          <input
+            id="city-input"
+            name="city"
+            type="text"
+            value="Madurai"
+            placeholder="Search any city (e.g., Madurai, Kochi, Tokyo, London, New York)"
+            autocomplete="off"
+            required
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-500 bg-white focus:border-sky-600"
+          />
+        </div>
+        <button
+          type="submit"
+          id="search-submit-btn"
+          class="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm shadow-sm transition shrink-0"
+        >
+          Check Air Quality
+        </button>
+        <button
+          type="button"
+          id="geo-btn"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-sm transition inline-flex items-center justify-center gap-2 shrink-0"
+          aria-label="Use browser geolocation to check local air quality"
+        >
+          <span aria-hidden="true">◎</span>
+          <span>Use My Location</span>
+        </button>
+      </form>
+
+      <!-- Comparison Input Row (Visible when Compare Mode is ON) -->
+      <div id="compare-controls" class="hidden pt-4 border-t border-slate-200">
+        <form id="compare-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end" aria-label="Compare two cities">
+          <div class="md:col-span-5">
+            <label for="compare-city-a" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
+              City A (Origin / Current)
+            </label>
+            <input
+              id="compare-city-a"
+              type="text"
+              value="Madurai"
+              required
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
+            />
+          </div>
+          <div class="md:col-span-5">
+            <label for="compare-city-b" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
+              City B (Destination / Benchmark)
+            </label>
+            <input
+              id="compare-city-b"
+              type="text"
+              value="Delhi"
+              required
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
+            />
+          </div>
+          <div class="md:col-span-2">
+            <button
+              type="submit"
+              class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition"
+            >
+              Compare
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <p id="status-alert" class="hidden text-sm font-medium px-3.5 py-2.5 rounded-lg" role="alert"></p>
+    </section>
+
+    <!-- Side-by-Side City Comparison Panel (Visible when Compare Mode is ON) -->
+    <section
+      id="comparison-section"
+      aria-labelledby="comparison-heading"
+      class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-4">
+        <div>
+          <h2 id="comparison-heading" class="text-lg font-bold text-slate-900">
+            Side-by-Side City AQI Comparison
+          </h2>
+          <p id="comparison-summary" class="text-sm text-slate-700 mt-0.5"></p>
+        </div>
+        <span id="cleaner-city-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-800 text-white self-start sm:self-auto">
+          Cleaner Air: --
+        </span>
+      </div>
+
+      <div id="comparison-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
+        <h3 class="text-sm font-bold text-sky-950">Commuter &amp; Traveler Guidance</h3>
+        <p id="comparison-commuter-rec" class="text-sm text-sky-900 mt-1"></p>
+      </div>
+    </section>
+
+    <!-- Primary City Air Quality Dashboard -->
+    <section aria-labelledby="dashboard-heading" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Current AQI Summary Card -->
+      <article class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-sky-800">Live Station Telemetry</p>
+            <h2 id="dashboard-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
+              <span id="city-name">Madurai</span>
+            </h2>
+            <p id="city-meta" class="text-sm text-slate-600 mt-0.5">Loading location...</p>
+          </div>
+          <div class="text-right">
+            <span
+              id="aqi-badge"
+              class="inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-bold aqi-badge-moderate shadow-sm"
+              aria-live="polite"
+            >
+              --
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-baseline gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wide text-slate-600">US AQI</span>
+            <span id="us-aqi-value" class="text-5xl font-black text-slate-900 tabular-nums">--</span>
+          </div>
+          <div class="border-l border-slate-300 pl-4 space-y-1 text-sm">
+            <p class="text-slate-700">
+              European AQI: <strong id="eu-aqi-value" class="text-slate-900">--</strong>
+            </p>
+            <p class="text-slate-700">
+              Dominant Pollutant: <strong id="dominant-pollutant" class="text-slate-900">--</strong>
+            </p>
+            <p class="text-xs text-slate-600">
+              Observed: <span id="observed-at">--</span>
+            </p>
+          </div>
+        </div>
+
+        <p id="health-implication" class="text-sm text-slate-800 leading-relaxed bg-slate-100 rounded-xl p-3.5 border border-slate-200">
+          Fetching live air quality assessment...
+        </p>
+      </article>
+
+      <!-- Pollutant Breakdown Grid -->
+      <article aria-labelledby="pollutants-heading" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 id="pollutants-heading" class="text-lg font-bold text-slate-900">
+              Live Pollutant Concentrations
+            </h2>
+            <p class="text-xs text-slate-600">
+              Measured in µg/m³ via Open-Meteo Air Quality Model &amp; Copernicus CAMS
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg self-start">
+            WHO 24h PM2.5 guide: 15 µg/m³
+          </span>
+        </div>
+
+        <div id="pollutant-cards" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+          <!-- Populated dynamically by app.js -->
+        </div>
+
+        <!-- 24-Hour Safe-Window Highlight Banner -->
+        <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-emerald-900">
+              24-Hour Cleanest Exercise Window
+            </p>
+            <p id="safe-window-summary" class="text-sm font-semibold text-emerald-950 mt-0.5">
+              Calculating cleanest 3-hour window...
+            </p>
+          </div>
+          <span id="safe-window-pill" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-sm font-bold shrink-0">
+            --:-- – --:--
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <!-- 24-Hour Safe-Window Forecast Chart -->
+    <section aria-labelledby="forecast-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 id="forecast-heading" class="text-lg font-bold text-slate-900">
+            24-Hour Air Quality &amp; Safe-Window Forecast
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Green shaded band marks the cleanest 3-hour outdoor window. Hover or Tab across points to inspect hourly levels.
+          </p>
+        </div>
+
+        <div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 self-start" role="group" aria-label="Forecast chart metric">
+          <button
+            type="button"
+            id="metric-pm25-btn"
+            class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm"
+            aria-pressed="true"
+          >
+            PM2.5 (µg/m³)
+          </button>
+          <button
+            type="button"
+            id="metric-aqi-btn"
+            class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:text-slate-900"
+            aria-pressed="false"
+          >
+            US AQI
+          </button>
+        </div>
+      </div>
+
+      <div id="forecast-tooltip" class="text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-lg px-3 py-2" aria-live="polite">
+        Select or hover an hourly data point to inspect exact PM2.5 and US AQI values.
+      </div>
+
+      <div class="w-full overflow-x-auto">
+        <div id="forecast-chart-container" class="min-w-[640px]"></div>
+      </div>
+    </section>
+
+    <!-- Gemini AI Health Advisor & Interactive Q&A Chat -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6" aria-label="AI Health Advisor and Q&A Assistant">
+      <!-- Gemini Health & Commute Advisor -->
+      <article aria-labelledby="advisor-heading" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="advisor-heading" class="text-lg font-bold text-slate-900">
+              AI Health &amp; Commute Advisor
+            </h2>
+            <p class="text-xs text-slate-600">
+              Tailored recommendations powered by Gemini 2.5 Flash (or rule-based fallback)
+            </p>
+          </div>
+          <span id="advisor-mode-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 shrink-0">
+            --
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="profile-select" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
+              Health Profile
+            </label>
+            <select id="profile-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900">
+              <option value="General Public">General Public</option>
+              <option value="Children/Elderly">Children/Elderly</option>
+              <option value="Asthma/Respiratory">Asthma/Respiratory</option>
+              <option value="Outdoor Athlete">Outdoor Athlete</option>
+            </select>
+          </div>
+          <div>
+            <label for="activity-select" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
+              Planned Activity
+            </label>
+            <select id="activity-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900">
+              <option value="Commuting">Commuting</option>
+              <option value="Outdoor Running">Outdoor Running</option>
+              <option value="Indoor Ventilation">Indoor Ventilation</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="refresh-advice-btn"
+          class="w-full px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm shadow-sm transition"
+        >
+          Generate Personalized Advice
+        </button>
+
+        <div id="advisor-output" class="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4" aria-live="polite">
+          <p class="text-sm text-slate-600">Loading personalized health recommendations...</p>
+        </div>
+      </article>
+
+      <!-- Interactive AI Air-Quality Q&A Chat -->
+      <article aria-labelledby="chat-heading" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="chat-heading" class="text-lg font-bold text-slate-900">
+              Interactive Air-Quality Q&amp;A
+            </h2>
+            <p id="chat-context-pill" class="text-xs font-medium text-sky-900 bg-sky-50 border border-sky-200 inline-block px-2.5 py-1 rounded-md mt-1">
+              Live context: Madurai
+            </p>
+          </div>
+          <button
+            type="button"
+            id="clear-chat-btn"
+            class="text-xs font-semibold text-slate-700 hover:text-slate-900 underline"
+          >
+            Clear Chat
+          </button>
+        </div>
+
+        <!-- Quick prompt chips -->
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Suggested air quality questions">
+          <button type="button" class="chat-prompt-chip text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 border border-slate-300">
+            When is the safest time to run today?
+          </button>
+          <button type="button" class="chat-prompt-chip text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 border border-slate-300">
+            Do I need an N95 mask to commute?
+          </button>
+          <button type="button" class="chat-prompt-chip text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 border border-slate-300">
+            Should I open windows right now?
+          </button>
+        </div>
+
+        <!-- Chat history log -->
+        <div
+          id="chat-messages"
+          class="flex-1 min-h-[240px] max-h-[340px] overflow-y-auto space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5"
+          role="log"
+          aria-live="polite"
+          aria-label="Air quality Q&A conversation"
+        >
+          <div class="text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-3">
+            Ask anything about the selected city's air quality, commute timing, masks, or indoor air. Live pollutant readings are automatically included in every answer.
+          </div>
+        </div>
+
+        <form id="chat-form" class="flex gap-2">
+          <label for="chat-input" class="sr-only">Ask a question about current air quality</label>
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Ask a follow-up question..."
+            required
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white"
+          />
+          <button
+            type="submit"
+            id="chat-submit-btn"
+            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shrink-0 transition"
+          >
+            Ask AI
+          </button>
+        </form>
+      </article>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+      <p>Urban Air Quality Assistant · Data: Open-Meteo Air Quality &amp; Geocoding APIs</p>
+      <p>Health guidance is informational and does not replace clinical medical advice.</p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

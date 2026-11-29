@@ -1,0 +1,75 @@
+/* Accessible focus rings, high-contrast utilities, and chart interaction styling */
+:root {
+  color-scheme: light;
+}
+
+*:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 50;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
+/* High-contrast AQI badge themes */
+.aqi-badge-good {
+  background-color: #15803d;
+  color: #ffffff;
+}
+
+.aqi-badge-moderate {
+  background-color: #92400e;
+  color: #ffffff;
+}
+
+.aqi-badge-sensitive {
+  background-color: #c2410c;
+  color: #ffffff;
+}
+
+.aqi-badge-unhealthy {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+.aqi-badge-very_unhealthy {
+  background-color: #7e22ce;
+  color: #ffffff;
+}
+
+.aqi-badge-hazardous {
+  background-color: #7f1d1d;
+  color: #ffffff;
+}
+
+.chart-point {
+  cursor: pointer;
+  transition: r 0.15s ease, fill 0.15s ease;
+}
+
+.chart-point:hover,
+.chart-point:focus-visible {
+  r: 7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
