@@ -3,444 +3,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Urban Air Quality Assistant — Live AQI, Safe-Window &amp; Gemini Health Advisor</title>
+  <title>BriefReady — AI-Powered Project Requirement Intelligence</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
-  <a href="#main-content" class="skip-link">Skip to main content</a>
+<body>
+  <div class="bg-aurora" aria-hidden="true"></div>
 
-  <!-- Demo Fallback / AI Mode Status Banner -->
-  <div
-    id="demo-banner"
-    class="hidden bg-amber-950 text-amber-50 border-b border-amber-800 px-4 py-3"
-    role="status"
-    aria-live="polite"
-  >
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
-      <div class="flex items-start sm:items-center gap-2">
-        <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wide shrink-0">
-          Demo Fallback Mode
-        </span>
-        <p id="demo-banner-text" class="font-medium"></p>
-      </div>
-      <span class="text-xs text-amber-200 shrink-0">Live Open-Meteo AQI active</span>
-    </div>
+  <!-- Demo Mode / Status Banner -->
+  <div id="demo-banner" class="hidden bg-amber-950/90 border-b border-amber-500/40 text-amber-100 px-4 py-2.5 text-sm text-center no-print" role="status">
+    <span class="font-bold text-amber-300 mr-2">DEMO MODE:</span>
+    <span id="demo-banner-text">GEMINI_API_KEY is not configured. Showing deterministic sample analysis.</span>
   </div>
 
-  <!-- Top Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+  <!-- ==================== A. LANDING PAGE ==================== -->
+  <div id="landing-view" class="min-h-screen flex flex-col">
+    <header class="max-w-7xl w-full mx-auto px-6 py-5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center font-black text-white">B</div>
+        <span class="text-xl font-extrabold tracking-tight">BriefReady</span>
+      </div>
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-sky-700 text-white flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Urban Air Quality Assistant
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-600">
-            Real-time Open-Meteo pollutant telemetry, 24h safe-window planner &amp; Gemini AI health advisor
-          </p>
-        </div>
+        <span id="landing-ai-badge" class="badge badge-info">Checking AI...</span>
+        <button id="landing-open-workspace" class="btn-secondary text-sm">Open Workspace</button>
       </div>
+    </header>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <span
-          id="ai-mode-pill"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300"
-          aria-live="polite"
-        >
-          <span class="w-2 h-2 rounded-full bg-slate-500" aria-hidden="true"></span>
-          Checking AI mode...
-        </span>
-
-        <!-- City-to-City Comparison Toggle -->
-        <button
-          id="compare-toggle-btn"
-          type="button"
-          role="switch"
-          aria-checked="false"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 transition"
-        >
-          <span aria-hidden="true">⇄</span>
-          <span>Compare Two Cities</span>
-          <span id="compare-toggle-state" class="px-2 py-0.5 rounded text-xs font-bold bg-slate-200 text-slate-800">OFF</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <!-- Search, Quick-Select & Geolocation Controls -->
-    <section aria-labelledby="search-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <h2 id="search-heading" class="text-base font-bold text-slate-900">
-          Select City or Use Current Location
-        </h2>
-        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick-select Indian cities">
-          <span class="text-xs font-semibold uppercase tracking-wide text-slate-600 mr-1">Quick Select:</span>
-          <button type="button" data-city="Madurai" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-slate-100 text-slate-900 hover:bg-sky-50" aria-pressed="true">Madurai</button>
-          <button type="button" data-city="Delhi" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Delhi</button>
-          <button type="button" data-city="Bengaluru" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Bengaluru</button>
-          <button type="button" data-city="Chennai" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Chennai</button>
-          <button type="button" data-city="Mumbai" class="quick-city-btn px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-sky-50" aria-pressed="false">Mumbai</button>
-        </div>
-      </div>
-
-      <form id="city-search-form" class="flex flex-col sm:flex-row gap-3" role="search" aria-label="City air quality search">
-        <div class="flex-1">
-          <label for="city-input" class="sr-only">Enter any global or Indian city name</label>
-          <input
-            id="city-input"
-            name="city"
-            type="text"
-            value="Madurai"
-            placeholder="Search any city (e.g., Madurai, Kochi, Tokyo, London, New York)"
-            autocomplete="off"
-            required
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-500 bg-white focus:border-sky-600"
-          />
-        </div>
-        <button
-          type="submit"
-          id="search-submit-btn"
-          class="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm shadow-sm transition shrink-0"
-        >
-          Check Air Quality
-        </button>
-        <button
-          type="button"
-          id="geo-btn"
-          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold text-sm transition inline-flex items-center justify-center gap-2 shrink-0"
-          aria-label="Use browser geolocation to check local air quality"
-        >
-          <span aria-hidden="true">◎</span>
-          <span>Use My Location</span>
-        </button>
-      </form>
-
-      <!-- Comparison Input Row (Visible when Compare Mode is ON) -->
-      <div id="compare-controls" class="hidden pt-4 border-t border-slate-200">
-        <form id="compare-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end" aria-label="Compare two cities">
-          <div class="md:col-span-5">
-            <label for="compare-city-a" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
-              City A (Origin / Current)
-            </label>
-            <input
-              id="compare-city-a"
-              type="text"
-              value="Madurai"
-              required
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
-            />
-          </div>
-          <div class="md:col-span-5">
-            <label for="compare-city-b" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
-              City B (Destination / Benchmark)
-            </label>
-            <input
-              id="compare-city-b"
-              type="text"
-              value="Delhi"
-              required
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-slate-900 bg-white"
-            />
-          </div>
-          <div class="md:col-span-2">
-            <button
-              type="submit"
-              class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition"
-            >
-              Compare
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <p id="status-alert" class="hidden text-sm font-medium px-3.5 py-2.5 rounded-lg" role="alert"></p>
-    </section>
-
-    <!-- Side-by-Side City Comparison Panel (Visible when Compare Mode is ON) -->
-    <section
-      id="comparison-section"
-      aria-labelledby="comparison-heading"
-      class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5"
-    >
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-4">
-        <div>
-          <h2 id="comparison-heading" class="text-lg font-bold text-slate-900">
-            Side-by-Side City AQI Comparison
-          </h2>
-          <p id="comparison-summary" class="text-sm text-slate-700 mt-0.5"></p>
-        </div>
-        <span id="cleaner-city-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-800 text-white self-start sm:self-auto">
-          Cleaner Air: --
-        </span>
-      </div>
-
-      <div id="comparison-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-
-      <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
-        <h3 class="text-sm font-bold text-sky-950">Commuter &amp; Traveler Guidance</h3>
-        <p id="comparison-commuter-rec" class="text-sm text-sky-900 mt-1"></p>
-      </div>
-    </section>
-
-    <!-- Primary City Air Quality Dashboard -->
-    <section aria-labelledby="dashboard-heading" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Current AQI Summary Card -->
-      <article class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between space-y-5">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-sky-800">Live Station Telemetry</p>
-            <h2 id="dashboard-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">
-              <span id="city-name">Madurai</span>
-            </h2>
-            <p id="city-meta" class="text-sm text-slate-600 mt-0.5">Loading location...</p>
-          </div>
-          <div class="text-right">
-            <span
-              id="aqi-badge"
-              class="inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-bold aqi-badge-moderate shadow-sm"
-              aria-live="polite"
-            >
-              --
-            </span>
-          </div>
-        </div>
-
-        <div class="flex items-baseline gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
-          <div>
-            <span class="block text-xs font-bold uppercase tracking-wide text-slate-600">US AQI</span>
-            <span id="us-aqi-value" class="text-5xl font-black text-slate-900 tabular-nums">--</span>
-          </div>
-          <div class="border-l border-slate-300 pl-4 space-y-1 text-sm">
-            <p class="text-slate-700">
-              European AQI: <strong id="eu-aqi-value" class="text-slate-900">--</strong>
-            </p>
-            <p class="text-slate-700">
-              Dominant Pollutant: <strong id="dominant-pollutant" class="text-slate-900">--</strong>
-            </p>
-            <p class="text-xs text-slate-600">
-              Observed: <span id="observed-at">--</span>
-            </p>
-          </div>
-        </div>
-
-        <p id="health-implication" class="text-sm text-slate-800 leading-relaxed bg-slate-100 rounded-xl p-3.5 border border-slate-200">
-          Fetching live air quality assessment...
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-12 space-y-20">
+      <!-- Hero -->
+      <section class="text-center max-w-4xl mx-auto space-y-6">
+        <span class="badge badge-info">AI-Powered Requirement Intelligence</span>
+        <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-tight">
+          Turn <span class="gradient-text">Unclear Requests</span> Into Clear Projects.
+        </h1>
+        <p class="text-lg text-slate-300 max-w-2xl mx-auto">
+          BriefReady audits messy client messages, separates confirmed facts from vague assumptions,
+          verifies supporting quotes, and generates client-ready briefs and deliverables.
         </p>
-      </article>
+        <div class="flex flex-wrap justify-center gap-4 pt-2">
+          <button id="hero-analyse-btn" class="btn-primary text-base px-7 py-3">Analyse a Request</button>
+          <button id="hero-demo-btn" class="btn-secondary text-base px-7 py-3">Explore Demo</button>
+        </div>
 
-      <!-- Pollutant Breakdown Grid -->
-      <article aria-labelledby="pollutants-heading" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 id="pollutants-heading" class="text-lg font-bold text-slate-900">
-              Live Pollutant Concentrations
-            </h2>
-            <p class="text-xs text-slate-600">
-              Measured in µg/m³ via Open-Meteo Air Quality Model &amp; Copernicus CAMS
-            </p>
+        <!-- Animated Illustration: Unclear -> AI Analysis -> Clear Brief -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8 text-left">
+          <div class="glass-card p-5 pipeline-step">
+            <p class="text-xs font-bold uppercase text-amber-300">1. Unclear Request</p>
+            <p class="text-sm text-slate-200 mt-2 italic">"Build a modern shopping website as soon as possible with payment facilities."</p>
           </div>
-          <span class="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg self-start">
-            WHO 24h PM2.5 guide: 15 µg/m³
-          </span>
-        </div>
-
-        <div id="pollutant-cards" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-          <!-- Populated dynamically by app.js -->
-        </div>
-
-        <!-- 24-Hour Safe-Window Highlight Banner -->
-        <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold uppercase tracking-wide text-emerald-900">
-              24-Hour Cleanest Exercise Window
-            </p>
-            <p id="safe-window-summary" class="text-sm font-semibold text-emerald-950 mt-0.5">
-              Calculating cleanest 3-hour window...
-            </p>
+          <div class="glass-card p-5 pipeline-step">
+            <p class="text-xs font-bold uppercase text-cyan-300">2. AI Evidence Audit</p>
+            <p class="text-sm text-slate-200 mt-2">Flags "modern" &amp; "ASAP" as unclear, extracts quotes, and lists missing scope.</p>
           </div>
-          <span id="safe-window-pill" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-sm font-bold shrink-0">
-            --:-- – --:--
-          </span>
+          <div class="glass-card p-5 pipeline-step">
+            <p class="text-xs font-bold uppercase text-emerald-300">3. Clear Project Brief</p>
+            <p class="text-sm text-slate-200 mt-2">Prioritised client questions, editable brief, PDF export &amp; deliverables checklist.</p>
+          </div>
         </div>
-      </article>
-    </section>
+      </section>
 
-    <!-- 24-Hour Safe-Window Forecast Chart -->
-    <section aria-labelledby="forecast-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Features -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="glass-card p-6 space-y-2">
+          <h3 class="text-lg font-bold">Evidence Checker</h3>
+          <p class="text-sm text-slate-300">Every extracted requirement is linked to the exact client phrase — never invented.</p>
+        </div>
+        <div class="glass-card p-6 space-y-2">
+          <h3 class="text-lg font-bold">Smart Client Questions</h3>
+          <p class="text-sm text-slate-300">Auto-generates High, Medium, and Low priority questions to close scope gaps fast.</p>
+        </div>
+        <div class="glass-card p-6 space-y-2">
+          <h3 class="text-lg font-bold">Brief &amp; Deliverables</h3>
+          <p class="text-sm text-slate-300">Editable business brief with "To be confirmed" markers, PDF export, and SQLite history.</p>
+        </div>
+      </section>
+
+      <!-- How It Works & Benefits -->
+      <section class="glass-card p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="space-y-3">
+          <h2 class="text-2xl font-extrabold">How It Works</h2>
+          <ol class="space-y-2 text-sm text-slate-300 list-decimal list-inside">
+            <li>Paste any raw client email, chat message, or RFP.</li>
+            <li>BriefReady classifies Confirmed, Unclear, and Missing requirements.</li>
+            <li>Inspect supporting quotes in the Evidence Audit.</li>
+            <li>Send generated questions to your client and export the final brief as PDF.</li>
+          </ol>
+        </div>
+        <div class="space-y-3">
+          <h2 class="text-2xl font-extrabold">Why Teams Use BriefReady</h2>
+          <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
+            <li>Eliminate scope creep before writing a single line of code.</li>
+            <li>Never confuse an AI assumption with a confirmed client requirement.</li>
+            <li>Save and revisit all analysed projects in local SQLite storage.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-400">
+      BriefReady — Understand the client before writing a single line of code. · Privacy: Saved projects are stored locally in SQLite and can be deleted anytime.
+    </footer>
+  </div>
+
+  <!-- ==================== WORKSPACE SHELL (B - H) ==================== -->
+  <div id="workspace-view" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 glass-card md:rounded-none md:border-r md:border-t-0 md:border-b-0 md:border-l-0 p-4 flex flex-col justify-between shrink-0 no-print">
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <button id="back-to-landing" class="flex items-center gap-2 text-left bg-transparent border-0 text-white cursor-pointer">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center font-black">B</div>
+            <span class="font-extrabold text-lg">BriefReady</span>
+          </button>
+        </div>
+
+        <nav class="space-y-1" aria-label="Workspace navigation">
+          <button class="nav-item active" data-page="dashboard">📊 Dashboard</button>
+          <button class="nav-item" data-page="new-analysis">✨ New Analysis</button>
+          <button class="nav-item" data-page="results">🔍 Analysis &amp; Evidence</button>
+          <button class="nav-item" data-page="questions">❓ Client Questions</button>
+          <button class="nav-item" data-page="brief">📄 Project Brief</button>
+          <button class="nav-item" data-page="deliverables">✅ Deliverables</button>
+          <button class="nav-item" data-page="history">🗂️ Project History</button>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-slate-800 space-y-2 text-xs text-slate-400">
+        <div id="ws-ai-status" class="badge badge-info">AI: Checking...</div>
+        <p>Active: <strong id="active-project-label" class="text-slate-200">None selected</strong></p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Content -->
+    <main class="flex-1 p-5 sm:p-8 overflow-y-auto space-y-6">
+
+      <!-- B. WORKSPACE DASHBOARD -->
+      <section id="page-dashboard" class="space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold">Workspace Dashboard</h2>
+            <p class="text-sm text-slate-400">Overview of analysed projects, requirements, and checklist progress.</p>
+          </div>
+          <button id="dash-new-btn" class="btn-primary">+ New Project Analysis</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card p-4"><p class="text-xs text-slate-400">Total Projects</p><p id="stat-projects" class="text-3xl font-black mt-1">0</p></div>
+          <div class="glass-card p-4"><p class="text-xs text-slate-400">Confirmed Reqs</p><p id="stat-confirmed" class="text-3xl font-black text-emerald-400 mt-1">0</p></div>
+          <div class="glass-card p-4"><p class="text-xs text-slate-400">Unresolved / Missing</p><p id="stat-unresolved" class="text-3xl font-black text-amber-400 mt-1">0</p></div>
+          <div class="glass-card p-4"><p class="text-xs text-slate-400">Completed Deliverables</p><p id="stat-completed" class="text-3xl font-black text-cyan-400 mt-1">0</p></div>
+        </div>
+
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3 justify-between">
+            <h3 class="text-lg font-bold">Recent Projects</h3>
+            <div class="flex gap-2">
+              <input id="dash-search" type="text" placeholder="Search projects..." class="input-dark py-1.5 text-sm w-48" />
+              <select id="dash-filter" class="input-dark py-1.5 text-sm w-36">
+                <option value="all">All Status</option>
+                <option value="Analysed">Analysed</option>
+                <option value="In Review">In Review</option>
+                <option value="Ready">Ready</option>
+              </select>
+            </div>
+          </div>
+          <div id="dash-projects-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- C. NEW PROJECT ANALYSIS -->
+      <section id="page-new-analysis" class="hidden space-y-5">
         <div>
-          <h2 id="forecast-heading" class="text-lg font-bold text-slate-900">
-            24-Hour Air Quality &amp; Safe-Window Forecast
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-600">
-            Green shaded band marks the cleanest 3-hour outdoor window. Hover or Tab across points to inspect hourly levels.
+          <h2 class="text-2xl font-extrabold">New Project Analysis</h2>
+          <p class="text-sm text-slate-400">Paste an unclear client request. BriefReady will extract confirmed facts, flag vague terms, and generate client questions.</p>
+        </div>
+
+        <div class="glass-card p-6 space-y-4">
+          <div>
+            <label for="req-title" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Project Name</label>
+            <input id="req-title" type="text" placeholder="e.g. Modern Shopping Website" class="input-dark" />
+          </div>
+          <div>
+            <label for="req-text" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">Client Request / Message</label>
+            <textarea id="req-text" rows="6" placeholder="Paste the client's raw message here..." class="input-dark"></textarea>
+          </div>
+          <p class="text-xs text-slate-400">
+            Privacy notice: Analysed requests are saved to your local SQLite database so you can revisit or delete them anytime.
           </p>
+          <div class="flex flex-wrap gap-3">
+            <button id="analyse-btn" class="btn-primary flex items-center gap-2">
+              <span id="analyse-spinner" class="spinner hidden"></span>
+              <span>Analyse Request</span>
+            </button>
+            <button id="example-btn" class="btn-secondary">Load Example Request</button>
+            <button id="clear-req-btn" class="btn-secondary">Clear</button>
+          </div>
         </div>
+      </section>
 
-        <div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 self-start" role="group" aria-label="Forecast chart metric">
-          <button
-            type="button"
-            id="metric-pm25-btn"
-            class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm"
-            aria-pressed="true"
-          >
-            PM2.5 (µg/m³)
-          </button>
-          <button
-            type="button"
-            id="metric-aqi-btn"
-            class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:text-slate-900"
-            aria-pressed="false"
-          >
-            US AQI
-          </button>
-        </div>
-      </div>
-
-      <div id="forecast-tooltip" class="text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-lg px-3 py-2" aria-live="polite">
-        Select or hover an hourly data point to inspect exact PM2.5 and US AQI values.
-      </div>
-
-      <div class="w-full overflow-x-auto">
-        <div id="forecast-chart-container" class="min-w-[640px]"></div>
-      </div>
-    </section>
-
-    <!-- Gemini AI Health Advisor & Interactive Q&A Chat -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6" aria-label="AI Health Advisor and Q&A Assistant">
-      <!-- Gemini Health & Commute Advisor -->
-      <article aria-labelledby="advisor-heading" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-        <div class="flex items-start justify-between gap-3">
+      <!-- D. REQUIREMENT ANALYSIS RESULTS + EVIDENCE CHECKER + CONFIDENCE -->
+      <section id="page-results" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="advisor-heading" class="text-lg font-bold text-slate-900">
-              AI Health &amp; Commute Advisor
-            </h2>
-            <p class="text-xs text-slate-600">
-              Tailored recommendations powered by Gemini 2.5 Flash (or rule-based fallback)
-            </p>
+            <h2 class="text-2xl font-extrabold">Requirement Analysis &amp; Evidence Audit</h2>
+            <p id="results-subtitle" class="text-sm text-slate-400">Inspect confirmed, unclear, and missing requirements.</p>
           </div>
-          <span id="advisor-mode-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 shrink-0">
-            --
-          </span>
+          <button id="goto-questions-btn" class="btn-primary">View Client Questions →</button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Requirement Confidence Progress Indicator -->
+        <div class="glass-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-base">Requirement Completeness Indicator</h3>
+            <span id="conf-percent" class="text-xl font-black text-cyan-300">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="conf-bar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400" style="width:0%"></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
+            <div>Evidence-supported: <strong id="conf-supported" class="text-emerald-300">0</strong></div>
+            <div>Unclear: <strong id="conf-unclear" class="text-amber-300">0</strong></div>
+            <div>Missing: <strong id="conf-missing" class="text-rose-300">0</strong></div>
+            <div>Manual verification: <strong id="conf-manual" class="text-cyan-300">0</strong></div>
+          </div>
+          <p id="conf-disclaimer" class="text-xs text-slate-400 italic"></p>
+        </div>
+
+        <!-- 3 Columns: Confirmed / Unclear / Missing -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="glass-card p-5 space-y-3">
+            <h3 class="font-bold text-emerald-300">✓ Confirmed Requirements</h3>
+            <div id="list-confirmed" class="space-y-2.5 text-sm"></div>
+          </div>
+          <div class="glass-card p-5 space-y-3">
+            <h3 class="font-bold text-amber-300">⚠ Unclear / Vague</h3>
+            <div id="list-unclear" class="space-y-2.5 text-sm"></div>
+          </div>
+          <div class="glass-card p-5 space-y-3">
+            <h3 class="font-bold text-rose-300">✕ Missing Information</h3>
+            <div id="list-missing" class="space-y-2.5 text-sm"></div>
+          </div>
+        </div>
+
+        <!-- Evidence Audit Table -->
+        <div class="glass-card p-5 space-y-3 overflow-x-auto">
+          <h3 class="font-bold text-base">Evidence Audit</h3>
+          <table class="w-full text-left text-sm border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b border-slate-700 text-xs uppercase text-slate-400">
+                <th class="py-2 pr-3">Requirement</th>
+                <th class="py-2 pr-3">Original Client Phrase</th>
+                <th class="py-2 pr-3">Classification</th>
+                <th class="py-2 pr-3">Explanation</th>
+                <th class="py-2">Verification</th>
+              </tr>
+            </thead>
+            <tbody id="evidence-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- E. CLIENT QUESTIONS -->
+      <section id="page-questions" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <label for="profile-select" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
-              Health Profile
-            </label>
-            <select id="profile-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900">
-              <option value="General Public">General Public</option>
-              <option value="Children/Elderly">Children/Elderly</option>
-              <option value="Asthma/Respiratory">Asthma/Respiratory</option>
-              <option value="Outdoor Athlete">Outdoor Athlete</option>
-            </select>
+            <h2 class="text-2xl font-extrabold">Smart Client Questions</h2>
+            <p class="text-sm text-slate-400">Prioritised questions generated from missing and unclear requirements.</p>
+          </div>
+          <button id="copy-all-questions-btn" class="btn-secondary">Copy All Questions</button>
+        </div>
+        <div id="questions-list" class="space-y-3"></div>
+      </section>
+
+      <!-- F. PROJECT BRIEF EDITOR -->
+      <section id="page-brief" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h2 class="text-2xl font-extrabold">Project Brief Document</h2>
+            <p class="text-sm text-slate-400">Edit fields, save to SQLite, copy, or export as PDF.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="save-brief-btn" class="btn-primary">Save Changes</button>
+            <button id="copy-brief-btn" class="btn-secondary">Copy Brief</button>
+            <button id="export-pdf-btn" class="btn-secondary">Export PDF</button>
+          </div>
+        </div>
+        <div id="brief-editor" class="glass-card p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Project Title</label>
+            <input id="brief-title" type="text" class="input-dark" />
           </div>
           <div>
-            <label for="activity-select" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
-              Planned Activity
-            </label>
-            <select id="activity-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900">
-              <option value="Commuting">Commuting</option>
-              <option value="Outdoor Running">Outdoor Running</option>
-              <option value="Indoor Ventilation">Indoor Ventilation</option>
-            </select>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Project Overview</label>
+            <textarea id="brief-overview" rows="3" class="input-dark"></textarea>
           </div>
-        </div>
-
-        <button
-          type="button"
-          id="refresh-advice-btn"
-          class="w-full px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm shadow-sm transition"
-        >
-          Generate Personalized Advice
-        </button>
-
-        <div id="advisor-output" class="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4" aria-live="polite">
-          <p class="text-sm text-slate-600">Loading personalized health recommendations...</p>
-        </div>
-      </article>
-
-      <!-- Interactive AI Air-Quality Q&A Chat -->
-      <article aria-labelledby="chat-heading" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col space-y-4">
-        <div class="flex items-start justify-between gap-2">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Technical Constraints</label>
+              <input id="brief-constraints" type="text" class="input-dark" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Timeline</label>
+              <input id="brief-timeline" type="text" class="input-dark" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Responsibilities</label>
+              <input id="brief-responsibilities" type="text" class="input-dark" />
+            </div>
+          </div>
           <div>
-            <h2 id="chat-heading" class="text-lg font-bold text-slate-900">
-              Interactive Air-Quality Q&amp;A
-            </h2>
-            <p id="chat-context-pill" class="text-xs font-medium text-sky-900 bg-sky-50 border border-sky-200 inline-block px-2.5 py-1 rounded-md mt-1">
-              Live context: Madurai
-            </p>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Confirmed Requirements (one per line)</label>
+            <textarea id="brief-confirmed" rows="4" class="input-dark"></textarea>
           </div>
-          <button
-            type="button"
-            id="clear-chat-btn"
-            class="text-xs font-semibold text-slate-700 hover:text-slate-900 underline"
-          >
-            Clear Chat
-          </button>
-        </div>
-
-        <!-- Quick prompt chips -->
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Suggested air quality questions">
-          <button type="button" class="chat-prompt-chip text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 border border-slate-300">
-            When is the safest time to run today?
-          </button>
-          <button type="button" class="chat-prompt-chip text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 border border-slate-300">
-            Do I need an N95 mask to commute?
-          </button>
-          <button type="button" class="chat-prompt-chip text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 border border-slate-300">
-            Should I open windows right now?
-          </button>
-        </div>
-
-        <!-- Chat history log -->
-        <div
-          id="chat-messages"
-          class="flex-1 min-h-[240px] max-h-[340px] overflow-y-auto space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5"
-          role="log"
-          aria-live="polite"
-          aria-label="Air quality Q&A conversation"
-        >
-          <div class="text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-3">
-            Ask anything about the selected city's air quality, commute timing, masks, or indoor air. Live pollutant readings are automatically included in every answer.
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Pending Decisions (one per line)</label>
+            <textarea id="brief-pending" rows="3" class="input-dark"></textarea>
           </div>
         </div>
+      </section>
 
-        <form id="chat-form" class="flex gap-2">
-          <label for="chat-input" class="sr-only">Ask a question about current air quality</label>
-          <input
-            id="chat-input"
-            type="text"
-            placeholder="Ask a follow-up question..."
-            required
-            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white"
-          />
-          <button
-            type="submit"
-            id="chat-submit-btn"
-            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shrink-0 transition"
-          >
-            Ask AI
-          </button>
-        </form>
-      </article>
-    </section>
-  </main>
+      <!-- G. DELIVERABLES CHECKLIST -->
+      <section id="page-deliverables" class="hidden space-y-5">
+        <div>
+          <h2 class="text-2xl font-extrabold">Deliverables Checklist</h2>
+          <p class="text-sm text-slate-400">Only deliverables supported by confirmed requirements are auto-included.</p>
+        </div>
+        <div class="glass-card p-5 space-y-4">
+          <form id="add-deliverable-form" class="flex gap-2">
+            <input id="new-deliverable-input" type="text" placeholder="Add a deliverable item..." class="input-dark" required />
+            <button type="submit" class="btn-primary shrink-0">Add</button>
+          </form>
+          <div id="deliverables-list" class="space-y-2.5"></div>
+        </div>
+      </section>
 
-  <footer class="bg-white border-t border-slate-200 mt-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
-      <p>Urban Air Quality Assistant · Data: Open-Meteo Air Quality &amp; Geocoding APIs</p>
-      <p>Health guidance is informational and does not replace clinical medical advice.</p>
-    </div>
-  </footer>
+      <!-- H. PROJECT HISTORY -->
+      <section id="page-history" class="hidden space-y-5">
+        <div>
+          <h2 class="text-2xl font-extrabold">Project History</h2>
+          <p class="text-sm text-slate-400">All saved projects in local SQLite storage. Open, edit, or delete anytime.</p>
+        </div>
+        <div id="history-list" class="space-y-3"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="/static/app.js" defer></script>
 </body>

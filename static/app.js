@@ -2,657 +2,474 @@
   "use strict";
 
   const state = {
-    currentData: null,
-    compareEnabled: false,
-    chartMetric: "pm2_5",
-    chatHistory: [],
-    aiMode: "fallback",
+    projects: [],
+    activeProject: null,
+    aiMode: "demo",
   };
 
-  const el = {
-    demoBanner: document.getElementById("demo-banner"),
-    demoBannerText: document.getElementById("demo-banner-text"),
-    aiModePill: document.getElementById("ai-mode-pill"),
-    compareToggleBtn: document.getElementById("compare-toggle-btn"),
-    compareToggleState: document.getElementById("compare-toggle-state"),
-    compareControls: document.getElementById("compare-controls"),
-    compareForm: document.getElementById("compare-form"),
-    compareCityA: document.getElementById("compare-city-a"),
-    compareCityB: document.getElementById("compare-city-b"),
-    comparisonSection: document.getElementById("comparison-section"),
-    comparisonSummary: document.getElementById("comparison-summary"),
-    cleanerCityBadge: document.getElementById("cleaner-city-badge"),
-    comparisonCards: document.getElementById("comparison-cards"),
-    comparisonCommuterRec: document.getElementById("comparison-commuter-rec"),
-    citySearchForm: document.getElementById("city-search-form"),
-    cityInput: document.getElementById("city-input"),
-    geoBtn: document.getElementById("geo-btn"),
-    quickCityBtns: document.querySelectorAll(".quick-city-btn"),
-    statusAlert: document.getElementById("status-alert"),
-    cityName: document.getElementById("city-name"),
-    cityMeta: document.getElementById("city-meta"),
-    aqiBadge: document.getElementById("aqi-badge"),
-    usAqiValue: document.getElementById("us-aqi-value"),
-    euAqiValue: document.getElementById("eu-aqi-value"),
-    dominantPollutant: document.getElementById("dominant-pollutant"),
-    observedAt: document.getElementById("observed-at"),
-    healthImplication: document.getElementById("health-implication"),
-    pollutantCards: document.getElementById("pollutant-cards"),
-    safeWindowSummary: document.getElementById("safe-window-summary"),
-    safeWindowPill: document.getElementById("safe-window-pill"),
-    metricPm25Btn: document.getElementById("metric-pm25-btn"),
-    metricAqiBtn: document.getElementById("metric-aqi-btn"),
-    forecastTooltip: document.getElementById("forecast-tooltip"),
-    forecastChartContainer: document.getElementById("forecast-chart-container"),
-    profileSelect: document.getElementById("profile-select"),
-    activitySelect: document.getElementById("activity-select"),
-    refreshAdviceBtn: document.getElementById("refresh-advice-btn"),
-    advisorModeBadge: document.getElementById("advisor-mode-badge"),
-    advisorOutput: document.getElementById("advisor-output"),
-    chatContextPill: document.getElementById("chat-context-pill"),
-    chatMessages: document.getElementById("chat-messages"),
-    chatForm: document.getElementById("chat-form"),
-    chatInput: document.getElementById("chat-input"),
-    clearChatBtn: document.getElementById("clear-chat-btn"),
-    chatPromptChips: document.querySelectorAll(".chat-prompt-chip"),
-  };
+  const $ = (id) => document.getElementById(id);
 
-  function escapeHtml(text) {
-    return String(text ?? "")
+  function esc(str) {
+    return String(str ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replace(/"/g, "&quot;");
   }
 
-  function formatSimpleMarkdown(text) {
-    const escaped = escapeHtml(text);
-    return escaped
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\n/g, "<br>");
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    setTimeout(() => t.classList.add("hidden"), 3200);
   }
 
-  function showAlert(message, type = "error") {
-    el.statusAlert.textContent = message;
-    el.statusAlert.classList.remove(
-      "hidden",
-      "bg-red-50",
-      "text-red-900",
-      "border",
-      "border-red-300",
-      "bg-sky-50",
-      "text-sky-900",
-      "border-sky-300"
-    );
-    if (type === "info") {
-      el.statusAlert.classList.add("bg-sky-50", "text-sky-900", "border", "border-sky-300");
-    } else {
-      el.statusAlert.classList.add("bg-red-50", "text-red-900", "border", "border-red-300");
-    }
+  function showLanding() {
+    $("landing-view").classList.remove("hidden");
+    $("workspace-view").classList.add("hidden");
   }
 
-  function clearAlert() {
-    el.statusAlert.classList.add("hidden");
-    el.statusAlert.textContent = "";
+  function showWorkspace(page = "dashboard") {
+    $("landing-view").classList.add("hidden");
+    $("workspace-view").classList.remove("hidden");
+    switchPage(page);
   }
 
-  function updateBannerAndMode(mode, bannerMessage, modelName) {
-    state.aiMode = mode;
-    if (mode === "gemini") {
-      el.demoBanner.classList.add("hidden");
-      el.aiModePill.className =
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-300";
-      el.aiModePill.innerHTML =
-        `<span class="w-2 h-2 rounded-full bg-emerald-600" aria-hidden="true"></span>Gemini AI Active (${escapeHtml(modelName || "gemini-2.5-flash")})`;
-      el.advisorModeBadge.textContent = modelName || "gemini-2.5-flash";
-      el.advisorModeBadge.className =
-        "px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-800 text-white shrink-0";
-    } else {
-      if (bannerMessage) {
-        el.demoBannerText.textContent = bannerMessage;
-        el.demoBanner.classList.remove("hidden");
-      }
-      el.aiModePill.className =
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-950 border border-amber-400";
-      el.aiModePill.innerHTML =
-        '<span class="w-2 h-2 rounded-full bg-amber-600" aria-hidden="true"></span>Demo Fallback Mode';
-      el.advisorModeBadge.textContent = "Demo Fallback";
-      el.advisorModeBadge.className =
-        "px-2.5 py-1 rounded-full text-xs font-bold bg-amber-900 text-amber-50 shrink-0";
-    }
+  function switchPage(page) {
+    document.querySelectorAll("[id^='page-']").forEach((el) => el.classList.add("hidden"));
+    const target = $(`page-${page}`);
+    if (target) target.classList.remove("hidden");
+
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.page === page);
+    });
   }
 
-  async function fetchStatus() {
+  async function loadStatus() {
     try {
       const res = await fetch("/api/status");
-      if (!res.ok) return;
       const data = await res.json();
-      updateBannerAndMode(data.mode, data.banner_message, data.model);
-    } catch (_) {
-      // Non-fatal startup check
-    }
-  }
-
-  function setQuickButtonActive(cityName) {
-    const normalized = (cityName || "").trim().toLowerCase();
-    el.quickCityBtns.forEach((btn) => {
-      const isMatch = btn.dataset.city.toLowerCase() === normalized;
-      btn.setAttribute("aria-pressed", String(isMatch));
-      if (isMatch) {
-        btn.classList.remove("bg-white", "text-slate-800");
-        btn.classList.add("bg-sky-700", "text-white", "border-sky-700");
+      state.aiMode = data.mode;
+      const label = data.mode === "gemini" ? `Gemini AI (${data.model})` : "Demo Mode (No API Key)";
+      $("landing-ai-badge").textContent = label;
+      $("ws-ai-status").textContent = label;
+      if (data.mode !== "gemini") {
+        $("demo-banner").classList.remove("hidden");
       } else {
-        btn.classList.remove("bg-sky-700", "text-white", "border-sky-700");
-        btn.classList.add("bg-white", "text-slate-800");
+        $("demo-banner").classList.add("hidden");
       }
+    } catch (_) {}
+  }
+
+  async function loadProjects() {
+    const search = $("dash-search").value.trim();
+    const status = $("dash-filter").value;
+    const res = await fetch(`/api/projects?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+    const data = await res.json();
+    state.projects = data.projects || [];
+    renderDashboard();
+    renderHistory();
+  }
+
+  function renderDashboard() {
+    const list = state.projects;
+    $("stat-projects").textContent = list.length;
+
+    let confirmed = 0;
+    let unresolved = 0;
+    let completed = 0;
+    list.forEach((p) => {
+      confirmed += (p.analysis?.confirmed_requirements || []).length;
+      unresolved += (p.analysis?.unclear_requirements || []).length + (p.analysis?.missing_requirements || []).length;
+      completed += (p.deliverables || []).filter((d) => d.completed).length;
     });
-  }
 
-  function renderPollutantCards(current) {
-    const specs = [
-      { key: "PM2.5", val: current.pm2_5, unit: "µg/m³", guide: 15, desc: "Fine particles" },
-      { key: "PM10", val: current.pm10, unit: "µg/m³", guide: 45, desc: "Coarse dust" },
-      { key: "NO2", val: current.no2, unit: "µg/m³", guide: 25, desc: "Traffic gas" },
-      { key: "O3", val: current.o3, unit: "µg/m³", guide: 100, desc: "Ground ozone" },
-      { key: "CO", val: current.co, unit: "µg/m³", guide: 4000, desc: "Carbon monoxide" },
-    ];
+    $("stat-confirmed").textContent = confirmed;
+    $("stat-unresolved").textContent = unresolved;
+    $("stat-completed").textContent = completed;
 
-    el.pollutantCards.innerHTML = specs
-      .map((s) => {
-        const pct = Math.min(100, Math.round((s.val / (s.guide * 2)) * 100));
-        const elevated = s.val > s.guide;
-        const barColor = elevated ? "bg-amber-600" : "bg-sky-700";
-        const statusLabel = elevated ? "Above WHO guide" : "Within WHO guide";
-        return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase tracking-wide text-slate-700">${s.key}</span>
-              <span class="text-[11px] font-semibold ${elevated ? "text-amber-900" : "text-emerald-800"}">${statusLabel}</span>
-            </div>
-            <div class="flex items-baseline gap-1">
-              <span class="text-2xl font-black text-slate-900 tabular-nums">${s.val}</span>
-              <span class="text-xs font-medium text-slate-600">${s.unit}</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
-              <div class="h-full ${barColor}" style="width: ${Math.max(8, pct)}%"></div>
-            </div>
-            <p class="text-[11px] text-slate-600">${s.desc}</p>
-          </div>
-        `;
-      })
-      .join("");
-  }
-
-  function renderForecastChart(hourly) {
-    if (!hourly || hourly.length === 0) {
-      el.forecastChartContainer.innerHTML =
-        '<p class="text-sm text-slate-600 py-6">No hourly forecast points available.</p>';
+    const container = $("dash-projects-list");
+    if (!list.length) {
+      container.innerHTML = '<p class="text-sm text-slate-400 py-4">No projects yet. Click "+ New Project Analysis" to start.</p>';
       return;
     }
 
-    const metric = state.chartMetric;
-    const values = hourly.map((p) => (metric === "pm2_5" ? p.pm2_5 : p.us_aqi));
-    const maxVal = Math.max(...values, metric === "pm2_5" ? 30 : 80);
-    const yMax = Math.ceil(maxVal * 1.18);
-
-    const width = 760;
-    const height = 240;
-    const pad = { top: 22, right: 20, bottom: 38, left: 44 };
-    const plotW = width - pad.left - pad.right;
-    const plotH = height - pad.top - pad.bottom;
-    const stepX = hourly.length > 1 ? plotW / (hourly.length - 1) : plotW;
-
-    const xFor = (i) => pad.left + i * stepX;
-    const yFor = (v) => pad.top + plotH - (v / yMax) * plotH;
-
-    // Clean window highlight band
-    const cleanIndices = hourly
-      .map((p, i) => (p.is_clean_window ? i : -1))
-      .filter((i) => i !== -1);
-
-    let cleanBandSvg = "";
-    if (cleanIndices.length > 0) {
-      const startX = Math.max(pad.left, xFor(cleanIndices[0]) - stepX * 0.45);
-      const endX = Math.min(width - pad.right, xFor(cleanIndices[cleanIndices.length - 1]) + stepX * 0.45);
-      cleanBandSvg = `
-        <rect x="${startX.toFixed(1)}" y="${pad.top}" width="${(endX - startX).toFixed(1)}" height="${plotH}"
-              fill="#10b981" fill-opacity="0.16" rx="6" />
-        <text x="${((startX + endX) / 2).toFixed(1)}" y="${pad.top + 14}" text-anchor="middle"
-              fill="#065f46" font-size="11" font-weight="700">Cleanest Window</text>
-      `;
-    }
-
-    // Horizontal grid lines (4 steps)
-    let gridSvg = "";
-    for (let g = 0; g <= 4; g++) {
-      const val = Math.round((yMax / 4) * g);
-      const y = yFor(val);
-      gridSvg += `
-        <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${width - pad.right}" y2="${y.toFixed(1)}"
-              stroke="#e2e8f0" stroke-width="1" />
-        <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end"
-              fill="#475569" font-size="11" font-weight="600">${val}</text>
-      `;
-    }
-
-    // Polyline path & area
-    const coords = hourly.map((p, i) => ({
-      x: xFor(i),
-      y: yFor(metric === "pm2_5" ? p.pm2_5 : p.us_aqi),
-      point: p,
-    }));
-
-    const linePath = coords
-      .map((c, idx) => `${idx === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-      .join(" ");
-
-    const areaPath =
-      `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} ` +
-      `L ${coords[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
-
-    const xLabelsSvg = coords
-      .filter((_, idx) => idx % 3 === 0 || idx === coords.length - 1)
-      .map(
-        (c) => `
-        <text x="${c.x.toFixed(1)}" y="${height - 10}" text-anchor="middle"
-              fill="#334155" font-size="11" font-weight="600">${escapeHtml(c.point.label)}</text>
-      `
-      )
-      .join("");
-
-    const pointsSvg = coords
-      .map((c, idx) => {
-        const fill = c.point.is_clean_window ? "#059669" : "#0369a1";
-        const label = `${c.point.label}: PM2.5 ${c.point.pm2_5} µg/m³, US AQI ${c.point.us_aqi}${
-          c.point.is_clean_window ? " (Cleanest outdoor window)" : ""
-        }`;
-        return `
-          <circle
-            class="chart-point"
-            data-idx="${idx}"
-            cx="${c.x.toFixed(1)}"
-            cy="${c.y.toFixed(1)}"
-            r="${c.point.is_clean_window ? 5.5 : 4.5}"
-            fill="${fill}"
-            stroke="#ffffff"
-            stroke-width="2"
-            tabindex="0"
-            role="button"
-            aria-label="${escapeHtml(label)}"
-          />
-        `;
-      })
-      .join("");
-
-    el.forecastChartContainer.innerHTML = `
-      <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto" role="img" aria-label="24-hour hourly air quality forecast chart">
-        ${gridSvg}
-        ${cleanBandSvg}
-        <path d="${areaPath}" fill="#0284c7" fill-opacity="0.10" />
-        <path d="${linePath}" fill="none" stroke="#0369a1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-        ${xLabelsSvg}
-        ${pointsSvg}
-      </svg>
-    `;
-
-    el.forecastChartContainer.querySelectorAll(".chart-point").forEach((circle) => {
-      const updateTip = () => {
-        const pt = hourly[Number(circle.dataset.idx)];
-        if (!pt) return;
-        const cleanTag = pt.is_clean_window ? " · ★ Cleanest Outdoor Window" : "";
-        el.forecastTooltip.textContent = `${pt.label} — PM2.5: ${pt.pm2_5} µg/m³ · PM10: ${pt.pm10} µg/m³ · US AQI: ${pt.us_aqi} · NO2: ${pt.no2} µg/m³${cleanTag}`;
-      };
-      circle.addEventListener("mouseenter", updateTip);
-      circle.addEventListener("focus", updateTip);
-      circle.addEventListener("click", updateTip);
-    });
-  }
-
-  function renderDashboard(data) {
-    state.currentData = data;
-    const m = data.current;
-
-    el.cityName.textContent = data.city;
-    const locationParts = [data.region, data.country].filter(Boolean).join(", ");
-    el.cityMeta.textContent = `${locationParts ? locationParts + " · " : ""}${data.latitude}°, ${data.longitude}° (${data.timezone})`;
-
-    el.usAqiValue.textContent = m.us_aqi;
-    el.euAqiValue.textContent = m.european_aqi ?? "--";
-    el.dominantPollutant.textContent = m.dominant_pollutant;
-    el.observedAt.textContent = data.observed_at ? data.observed_at.replace("T", " ") : "--";
-    el.healthImplication.textContent = m.health_implication;
-
-    el.aqiBadge.textContent = m.category;
-    el.aqiBadge.className = `inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-bold shadow-sm aqi-badge-${m.severity_level}`;
-
-    renderPollutantCards(m);
-
-    el.safeWindowSummary.textContent = data.safe_window.summary;
-    el.safeWindowPill.textContent = `${data.safe_window.start_label} – ${data.safe_window.end_label}`;
-
-    renderForecastChart(data.hourly);
-
-    el.chatContextPill.textContent = `Live context: ${data.city} · US AQI ${m.us_aqi} (${m.category}) · PM2.5 ${m.pm2_5} µg/m³`;
-    el.compareCityA.value = data.city;
-    if (el.compareCityB.value.trim().toLowerCase() === data.city.trim().toLowerCase()) {
-      el.compareCityB.value = data.city.toLowerCase() === "delhi" ? "Bengaluru" : "Delhi";
-    }
-    setQuickButtonActive(data.city);
-  }
-
-  async function fetchAdvisor() {
-    if (!state.currentData) return;
-    el.refreshAdviceBtn.disabled = true;
-    el.refreshAdviceBtn.textContent = "Analyzing live pollutants...";
-    el.advisorOutput.innerHTML = '<p class="text-sm text-slate-600">Generating tailored advice...</p>';
-
-    try {
-      const payload = {
-        city: state.currentData.city,
-        profile: el.profileSelect.value,
-        activity: el.activitySelect.value,
-        air_quality: state.currentData,
-      };
-      const res = await fetch("/api/advisor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Failed to generate health advice.");
-      }
-      const advice = await res.json();
-      updateBannerAndMode(advice.mode, advice.banner_message, advice.model);
-
-      const bullets = (advice.recommendations || [])
-        .map((item) => `<li class="flex items-start gap-2"><span class="text-sky-700 font-bold" aria-hidden="true">•</span><span>${escapeHtml(item)}</span></li>`)
-        .join("");
-
-      el.advisorOutput.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-900 text-white">${escapeHtml(advice.risk_level)}</span>
-          <span class="text-xs font-semibold text-slate-600">${escapeHtml(advice.profile)} · ${escapeHtml(advice.activity)}</span>
+    container.innerHTML = list.map((p) => `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+        <div>
+          <h4 class="font-bold text-white">${esc(p.title)}</h4>
+          <p class="text-xs text-slate-400 mt-0.5">Updated: ${esc(p.updated_at)} · Status: <span class="text-cyan-300">${esc(p.status)}</span> · Mode: ${esc(p.mode)}</p>
         </div>
-        <h3 class="text-base font-bold text-slate-900">${escapeHtml(advice.headline)}</h3>
-        <ul class="space-y-2 text-sm text-slate-800">${bullets}</ul>
-        <div class="grid grid-cols-1 gap-2 pt-2 border-t border-slate-200 text-xs">
-          <p class="text-emerald-950 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-            <strong>Best Window:</strong> ${escapeHtml(advice.best_time_window)}
-          </p>
-          <p class="text-slate-800 bg-white border border-slate-200 rounded-lg px-3 py-2">
-            <strong>Mask &amp; Ventilation:</strong> ${escapeHtml(advice.mask_and_ventilation_tip)}
-          </p>
+        <div class="flex gap-2">
+          <button class="btn-secondary text-xs py-1.5 px-3" onclick="window.brOpenProject(${p.id})">Open</button>
+          <button class="btn-danger text-xs" onclick="window.brDeleteProject(${p.id})">Delete</button>
         </div>
-      `;
-    } catch (err) {
-      el.advisorOutput.innerHTML = `<p class="text-sm text-red-800 font-medium">${escapeHtml(err.message)}</p>`;
-    } finally {
-      el.refreshAdviceBtn.disabled = false;
-      el.refreshAdviceBtn.textContent = "Generate Personalized Advice";
-    }
+      </div>
+    `).join("");
   }
 
-  async function loadCityAirQuality(city) {
-    clearAlert();
-    try {
-      const res = await fetch(`/api/air-quality?city=${encodeURIComponent(city)}`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `Could not fetch air quality for ${city}.`);
-      }
-      const data = await res.json();
-      el.cityInput.value = data.city;
-      renderDashboard(data);
-      await fetchAdvisor();
-      if (state.compareEnabled) {
-        await runComparison(data.city, el.compareCityB.value.trim() || "Delhi");
-      }
-    } catch (err) {
-      showAlert(err.message, "error");
+  function renderHistory() {
+    const container = $("history-list");
+    if (!state.projects.length) {
+      container.innerHTML = '<div class="glass-card p-6 text-sm text-slate-400">No saved projects in SQLite history yet.</div>';
+      return;
     }
+    container.innerHTML = state.projects.map((p) => `
+      <div class="glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h4 class="font-bold text-lg">${esc(p.title)}</h4>
+          <p class="text-xs text-slate-300 mt-1 line-clamp-2">${esc(p.client_request)}</p>
+          <p class="text-xs text-slate-400 mt-1">Created: ${esc(p.created_at)} · Updated: ${esc(p.updated_at)}</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button class="btn-primary text-xs" onclick="window.brOpenProject(${p.id})">Open Project</button>
+          <button class="btn-danger text-xs" onclick="window.brDeleteProject(${p.id})">Delete</button>
+        </div>
+      </div>
+    `).join("");
   }
 
-  async function loadCoordsAirQuality(lat, lon) {
-    clearAlert();
-    showAlert("Fetching air quality for your GPS coordinates...", "info");
-    try {
-      const res = await fetch(`/api/air-quality?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Could not fetch air quality for your location.");
-      }
-      const data = await res.json();
-      clearAlert();
-      el.cityInput.value = data.city;
-      renderDashboard(data);
-      await fetchAdvisor();
-    } catch (err) {
-      showAlert(err.message, "error");
-    }
+  function setActiveProject(proj) {
+    state.activeProject = proj;
+    $("active-project-label").textContent = proj ? proj.title : "None selected";
+    if (!proj) return;
+    renderResults();
+    renderQuestions();
+    renderBrief();
+    renderDeliverables();
   }
 
-  async function runComparison(cityA, cityB) {
-    clearAlert();
-    try {
-      const res = await fetch(
-        `/api/compare?city_a=${encodeURIComponent(cityA)}&city_b=${encodeURIComponent(cityB)}`
-      );
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "City comparison failed.");
-      }
-      const cmp = await res.json();
-      el.comparisonSection.classList.remove("hidden");
-      el.comparisonSummary.textContent = cmp.comparison_summary;
-      el.cleanerCityBadge.textContent = `Cleaner Air: ${cmp.cleaner_city}`;
-      el.comparisonCommuterRec.textContent = cmp.commuter_recommendation;
+  function renderResults() {
+    const p = state.activeProject;
+    if (!p) return;
+    const a = p.analysis || {};
+    const conf = a.confidence || {};
 
-      const cities = [cmp.city_a, cmp.city_b];
-      el.comparisonCards.innerHTML = cities
-        .map((c, idx) => {
-          const m = c.current;
-          const isWinner = cmp.cleaner_city === c.city;
-          return `
-            <div class="rounded-xl border ${isWinner ? "border-emerald-400 bg-emerald-50/40" : "border-slate-200 bg-slate-50"} p-4 space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">City ${idx === 0 ? "A" : "B"}</span>
-                  <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(c.city)}</h3>
-                  <p class="text-xs text-slate-600">${escapeHtml([c.region, c.country].filter(Boolean).join(", "))}</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold aqi-badge-${m.severity_level}">
-                  US AQI ${m.us_aqi} · ${escapeHtml(m.category)}
-                </span>
-              </div>
-              <dl class="grid grid-cols-3 gap-2 text-xs">
-                <div class="bg-white border border-slate-200 rounded-lg p-2">
-                  <dt class="text-slate-600 font-semibold">PM2.5</dt>
-                  <dd class="text-sm font-bold text-slate-900">${m.pm2_5} µg/m³</dd>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-lg p-2">
-                  <dt class="text-slate-600 font-semibold">PM10</dt>
-                  <dd class="text-sm font-bold text-slate-900">${m.pm10} µg/m³</dd>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-lg p-2">
-                  <dt class="text-slate-600 font-semibold">NO2</dt>
-                  <dd class="text-sm font-bold text-slate-900">${m.no2} µg/m³</dd>
-                </div>
-              </dl>
-              <p class="text-xs text-slate-700">
-                <strong>Safe Window:</strong> ${escapeHtml(c.safe_window.start_label)}–${escapeHtml(c.safe_window.end_label)} (avg PM2.5 ${c.safe_window.avg_pm2_5} µg/m³)
-              </p>
+    $("results-subtitle").textContent = `Project: ${p.title} (${p.mode === "gemini" ? "Live Gemini AI" : "Demo Mode"})`;
+    $("conf-percent").textContent = `${conf.completeness_percent ?? 0}%`;
+    $("conf-bar").style.width = `${conf.completeness_percent ?? 0}%`;
+    $("conf-supported").textContent = conf.evidence_supported_count ?? 0;
+    $("conf-unclear").textContent = conf.unclear_count ?? 0;
+    $("conf-missing").textContent = conf.missing_count ?? 0;
+    $("conf-manual").textContent = conf.manual_verification_count ?? 0;
+    $("conf-disclaimer").textContent = conf.disclaimer || "";
+
+    $("list-confirmed").innerHTML = (a.confirmed_requirements || []).map((c) => `
+      <div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
+        <p class="font-semibold text-emerald-200">${esc(c.requirement)}</p>
+        <p class="text-xs text-slate-300 mt-1 italic">Quote: "${esc(c.supporting_phrase)}"</p>
+        <span class="badge badge-confirmed mt-2">${esc(c.verification_status)}</span>
+      </div>
+    `).join("") || '<p class="text-slate-400">None</p>';
+
+    $("list-unclear").innerHTML = (a.unclear_requirements || []).map((u) => `
+      <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-500/30">
+        <p class="font-semibold text-amber-200">${esc(u.requirement)}</p>
+        <p class="text-xs text-slate-300 mt-1">${esc(u.reason || "")}</p>
+        <p class="text-xs text-slate-400 mt-1 italic">Quote: "${esc(u.supporting_phrase)}"</p>
+      </div>
+    `).join("") || '<p class="text-slate-400">None</p>';
+
+    $("list-missing").innerHTML = (a.missing_requirements || []).map((m) => `
+      <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30">
+        <p class="font-semibold text-rose-200">${esc(m.requirement)}</p>
+        <p class="text-xs text-slate-300 mt-1">${esc(m.impact || "")}</p>
+      </div>
+    `).join("") || '<p class="text-slate-400">None</p>';
+
+    $("evidence-tbody").innerHTML = (a.evidence || []).map((ev) => `
+      <tr>
+        <td class="py-2.5 pr-3 font-medium">${esc(ev.requirement)}</td>
+        <td class="py-2.5 pr-3 italic text-slate-300">"${esc(ev.original_phrase)}"</td>
+        <td class="py-2.5 pr-3"><span class="badge ${ev.classification === "Confirmed" ? "badge-confirmed" : "badge-unclear"}">${esc(ev.classification)}</span></td>
+        <td class="py-2.5 pr-3 text-slate-300">${esc(ev.explanation)}</td>
+        <td class="py-2.5"><span class="badge badge-info">${esc(ev.verification_status)}</span></td>
+      </tr>
+    `).join("") || '<tr><td colspan="5" class="py-4 text-slate-400">No evidence rows.</td></tr>';
+  }
+
+  function renderQuestions() {
+    const p = state.activeProject;
+    if (!p) return;
+    const qs = p.questions || [];
+    const container = $("questions-list");
+    if (!qs.length) {
+      container.innerHTML = '<div class="glass-card p-6 text-sm text-slate-400">No questions generated.</div>';
+      return;
+    }
+    container.innerHTML = qs.map((q, idx) => {
+      const badgeCls = q.priority === "High" ? "badge-missing" : (q.priority === "Medium" ? "badge-unclear" : "badge-info");
+      return `
+        <div class="glass-card p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge ${badgeCls}">${esc(q.priority)} Priority</span>
+            <div class="flex gap-2">
+              <button class="btn-secondary text-xs py-1 px-2.5" onclick="window.brCopyQuestion(${idx})">Copy</button>
+              <button class="btn-secondary text-xs py-1 px-2.5" onclick="window.brToggleQuestion(${idx})">${q.answered ? "✓ Answered" : "Mark Answered"}</button>
             </div>
-          `;
-        })
-        .join("");
-    } catch (err) {
-      showAlert(err.message, "error");
+          </div>
+          <input type="text" class="input-dark text-sm font-semibold" value="${esc(q.question)}" onchange="window.brEditQuestion(${idx}, this.value)" />
+          <p class="text-xs text-slate-400">${esc(q.reason || "")}</p>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderBrief() {
+    const p = state.activeProject;
+    if (!p) return;
+    const b = p.brief || {};
+    $("brief-title").value = b.project_title || p.title;
+    $("brief-overview").value = b.project_overview || "To be confirmed";
+    $("brief-constraints").value = b.technical_constraints || "To be confirmed";
+    $("brief-timeline").value = b.timeline || "To be confirmed";
+    $("brief-responsibilities").value = b.responsibilities || "To be confirmed";
+    $("brief-confirmed").value = (b.confirmed_requirements || []).join("\n");
+    $("brief-pending").value = (b.pending_decisions || []).join("\n");
+  }
+
+  function renderDeliverables() {
+    const p = state.activeProject;
+    if (!p) return;
+    const list = p.deliverables || [];
+    $("deliverables-list").innerHTML = list.map((d, idx) => `
+      <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+        <label class="flex items-center gap-3 cursor-pointer flex-1">
+          <input type="checkbox" ${d.completed ? "checked" : ""} onchange="window.brToggleDeliverable(${idx})" />
+          <span class="${d.completed ? "line-through text-slate-500" : "text-slate-100"} text-sm font-medium">${esc(d.title)}</span>
+        </label>
+        <button class="btn-danger text-xs" onclick="window.brDeleteDeliverable(${idx})">Delete</button>
+      </div>
+    `).join("") || '<p class="text-sm text-slate-400">No deliverables yet.</p>';
+  }
+
+  async function saveActiveProjectUpdates(updates) {
+    if (!state.activeProject) return;
+    const res = await fetch(`/api/projects/${state.activeProject.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      state.activeProject = data.project;
+      await loadProjects();
     }
   }
 
-  function appendChatBubble(role, text, metaLabel = "") {
-    const wrapper = document.createElement("div");
-    if (role === "user") {
-      wrapper.className = "ml-auto max-w-[85%] bg-sky-700 text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm shadow-sm";
-      wrapper.textContent = text;
-    } else {
-      wrapper.className = "mr-auto max-w-[92%] bg-white border border-slate-200 text-slate-900 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm shadow-sm space-y-1";
-      const header = metaLabel
-        ? `<p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">${escapeHtml(metaLabel)}</p>`
-        : "";
-      wrapper.innerHTML = `${header}<div>${formatSimpleMarkdown(text)}</div>`;
+  // Global handlers for inline onclicks
+  window.brOpenProject = async (id) => {
+    const res = await fetch(`/api/projects/${id}`);
+    if (!res.ok) return toast("Project not found.");
+    const data = await res.json();
+    setActiveProject(data.project);
+    switchPage("results");
+  };
+
+  window.brDeleteProject = async (id) => {
+    const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      if (state.activeProject?.id === id) setActiveProject(null);
+      await loadProjects();
+      toast("Project deleted.");
     }
-    el.chatMessages.appendChild(wrapper);
-    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
-  }
+  };
 
-  async function sendChatQuestion(question) {
-    if (!state.currentData || !question.trim()) return;
-    const cleanQ = question.trim();
-    appendChatBubble("user", cleanQ);
-    el.chatInput.value = "";
+  window.brCopyQuestion = (idx) => {
+    const q = state.activeProject?.questions?.[idx];
+    if (!q) return;
+    navigator.clipboard.writeText(q.question);
+    toast("Question copied.");
+  };
 
-    const thinkingNode = document.createElement("div");
-    thinkingNode.className = "text-xs text-slate-600 italic px-2";
-    thinkingNode.textContent = `Consulting AI with ${state.currentData.city} live readings...`;
-    el.chatMessages.appendChild(thinkingNode);
-    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  window.brToggleQuestion = async (idx) => {
+    const qs = state.activeProject.questions;
+    qs[idx].answered = !qs[idx].answered;
+    await saveActiveProjectUpdates({ questions: qs });
+    renderQuestions();
+    toast("Question status updated.");
+  };
 
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          city: state.currentData.city,
-          question: cleanQ,
-          profile: el.profileSelect.value,
-          activity: el.activitySelect.value,
-          history: state.chatHistory,
-          air_quality: state.currentData,
-        }),
-      });
-      thinkingNode.remove();
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Chat request failed.");
-      }
-      const reply = await res.json();
-      updateBannerAndMode(reply.mode, reply.banner_message, reply.model);
+  window.brEditQuestion = async (idx, val) => {
+    const qs = state.activeProject.questions;
+    qs[idx].question = val;
+    await saveActiveProjectUpdates({ questions: qs });
+    toast("Question updated.");
+  };
 
-      state.chatHistory.push({ role: "user", text: cleanQ });
-      state.chatHistory.push({ role: "assistant", text: reply.answer });
+  window.brToggleDeliverable = async (idx) => {
+    const dels = state.activeProject.deliverables;
+    dels[idx].completed = !dels[idx].completed;
+    await saveActiveProjectUpdates({ deliverables: dels });
+    renderDeliverables();
+  };
 
-      const label = `${reply.mode === "gemini" ? escapeHtml(reply.model || "Gemini AI") : "Fallback Advisor"} · ${reply.city}`;
-      appendChatBubble("assistant", reply.answer, label);
-    } catch (err) {
-      thinkingNode.remove();
-      appendChatBubble("assistant", `Error: ${err.message}`, "System");
-    }
-  }
+  window.brDeleteDeliverable = async (idx) => {
+    const dels = state.activeProject.deliverables;
+    dels.splice(idx, 1);
+    await saveActiveProjectUpdates({ deliverables: dels });
+    renderDeliverables();
+    toast("Deliverable removed.");
+  };
 
   // Event listeners
-  el.citySearchForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const city = el.cityInput.value.trim();
-    if (city) loadCityAirQuality(city);
+  $("landing-open-workspace").addEventListener("click", () => showWorkspace("dashboard"));
+  $("hero-analyse-btn").addEventListener("click", () => showWorkspace("new-analysis"));
+  $("hero-demo-btn").addEventListener("click", () => {
+    showWorkspace("new-analysis");
+    $("example-btn").click();
+  });
+  $("back-to-landing").addEventListener("click", showLanding);
+  $("dash-new-btn").addEventListener("click", () => switchPage("new-analysis"));
+  $("goto-questions-btn").addEventListener("click", () => switchPage("questions"));
+
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => switchPage(btn.dataset.page));
   });
 
-  el.quickCityBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const city = btn.dataset.city;
-      el.cityInput.value = city;
-      loadCityAirQuality(city);
-    });
+  $("dash-search").addEventListener("input", loadProjects);
+  $("dash-filter").addEventListener("change", loadProjects);
+
+  $("example-btn").addEventListener("click", () => {
+    $("req-title").value = "Modern Shopping Website";
+    $("req-text").value = "Build a modern shopping website as soon as possible with payment facilities.";
   });
 
-  el.geoBtn.addEventListener("click", () => {
-    if (!navigator.geolocation) {
-      showAlert("Geolocation is not supported by this browser.", "error");
-      return;
+  $("clear-req-btn").addEventListener("click", () => {
+    $("req-title").value = "";
+    $("req-text").value = "";
+  });
+
+  $("analyse-btn").addEventListener("click", async () => {
+    const title = $("req-title").value.trim() || "Untitled Project";
+    const client_request = $("req-text").value.trim();
+    if (!client_request) return toast("Please paste a client request first.");
+
+    $("analyse-spinner").classList.remove("hidden");
+    $("analyse-btn").disabled = true;
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, client_request, save: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Analysis failed.");
+      setActiveProject(data.project);
+      await loadProjects();
+      switchPage("results");
+      toast(data.mode === "gemini" ? "Live Gemini analysis complete!" : "Demo Mode analysis complete!");
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      $("analyse-spinner").classList.add("hidden");
+      $("analyse-btn").disabled = false;
     }
-    el.geoBtn.disabled = true;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        el.geoBtn.disabled = false;
-        loadCoordsAirQuality(pos.coords.latitude, pos.coords.longitude);
-      },
-      (geoErr) => {
-        el.geoBtn.disabled = false;
-        showAlert(`Location access denied or unavailable (${geoErr.message}).`, "error");
-      },
-      { timeout: 10000 }
-    );
   });
 
-  el.compareToggleBtn.addEventListener("click", () => {
-    state.compareEnabled = !state.compareEnabled;
-    el.compareToggleBtn.setAttribute("aria-checked", String(state.compareEnabled));
-    el.compareToggleState.textContent = state.compareEnabled ? "ON" : "OFF";
+  $("copy-all-questions-btn").addEventListener("click", () => {
+    const qs = state.activeProject?.questions || [];
+    if (!qs.length) return;
+    const text = qs.map((q) => `[${q.priority}] ${q.question}`).join("\n");
+    navigator.clipboard.writeText(text);
+    toast("All questions copied to clipboard.");
+  });
 
-    if (state.compareEnabled) {
-      el.compareToggleState.className = "px-2 py-0.5 rounded text-xs font-bold bg-sky-700 text-white";
-      el.compareControls.classList.remove("hidden");
-      const a = el.compareCityA.value.trim() || (state.currentData ? state.currentData.city : "Madurai");
-      const b = el.compareCityB.value.trim() || "Delhi";
-      runComparison(a, b);
-    } else {
-      el.compareToggleState.className = "px-2 py-0.5 rounded text-xs font-bold bg-slate-200 text-slate-800";
-      el.compareControls.classList.add("hidden");
-      el.comparisonSection.classList.add("hidden");
+  $("save-brief-btn").addEventListener("click", async () => {
+    if (!state.activeProject) return toast("No active project.");
+    const brief = {
+      ...state.activeProject.brief,
+      project_title: $("brief-title").value.trim(),
+      project_overview: $("brief-overview").value.trim(),
+      technical_constraints: $("brief-constraints").value.trim(),
+      timeline: $("brief-timeline").value.trim(),
+      responsibilities: $("brief-responsibilities").value.trim(),
+      confirmed_requirements: $("brief-confirmed").value.split("\n").map((s) => s.trim()).filter(Boolean),
+      pending_decisions: $("brief-pending").value.split("\n").map((s) => s.trim()).filter(Boolean),
+    };
+    await saveActiveProjectUpdates({ title: brief.project_title, brief, status: "Ready" });
+    toast("Brief saved to SQLite.");
+  });
+
+  $("copy-brief-btn").addEventListener("click", () => {
+    const text = [
+      `PROJECT BRIEF: ${$("brief-title").value}`,
+      `\nOVERVIEW:\n${$("brief-overview").value}`,
+      `\nCONFIRMED REQUIREMENTS:\n${$("brief-confirmed").value}`,
+      `\nTECHNICAL CONSTRAINTS: ${$("brief-constraints").value}`,
+      `TIMELINE: ${$("brief-timeline").value}`,
+      `RESPONSIBILITIES: ${$("brief-responsibilities").value}`,
+      `\nPENDING DECISIONS:\n${$("brief-pending").value}`,
+    ].join("\n");
+    navigator.clipboard.writeText(text);
+    toast("Project brief copied.");
+  });
+
+  $("export-pdf-btn").addEventListener("click", async () => {
+    if (!state.activeProject) return toast("No active project.");
+
+    const confirmed = $("brief-confirmed").value
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const pending = $("brief-pending").value
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const brief = {
+      ...state.activeProject.brief,
+      project_title: $("brief-title").value.trim(),
+      project_overview: $("brief-overview").value.trim(),
+      technical_constraints: $("brief-constraints").value.trim(),
+      timeline: $("brief-timeline").value.trim(),
+      responsibilities: $("brief-responsibilities").value.trim(),
+      confirmed_requirements: confirmed,
+      pending_decisions: pending,
+    };
+
+    try {
+      const res = await fetch(`/api/projects/${state.activeProject.id}/pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ brief }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "PDF export failed.");
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+      const filename = filenameMatch ? filenameMatch[1] : "BriefReady Project.pdf";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast("PDF downloaded.");
+    } catch (err) {
+      toast(err.message);
     }
   });
 
-  el.compareForm.addEventListener("submit", (e) => {
+  $("add-deliverable-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const a = el.compareCityA.value.trim();
-    const b = el.compareCityB.value.trim();
-    if (a && b) runComparison(a, b);
+    if (!state.activeProject) return toast("No active project.");
+    const title = $("new-deliverable-input").value.trim();
+    if (!title) return;
+    const dels = state.activeProject.deliverables || [];
+    dels.push({ id: `del-${Date.now()}`, title, based_on: "Manual entry", completed: false });
+    $("new-deliverable-input").value = "";
+    await saveActiveProjectUpdates({ deliverables: dels });
+    renderDeliverables();
+    toast("Deliverable added.");
   });
 
-  el.metricPm25Btn.addEventListener("click", () => {
-    state.chartMetric = "pm2_5";
-    el.metricPm25Btn.setAttribute("aria-pressed", "true");
-    el.metricAqiBtn.setAttribute("aria-pressed", "false");
-    el.metricPm25Btn.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm";
-    el.metricAqiBtn.className = "px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:text-slate-900";
-    if (state.currentData) renderForecastChart(state.currentData.hourly);
-  });
-
-  el.metricAqiBtn.addEventListener("click", () => {
-    state.chartMetric = "us_aqi";
-    el.metricAqiBtn.setAttribute("aria-pressed", "true");
-    el.metricPm25Btn.setAttribute("aria-pressed", "false");
-    el.metricAqiBtn.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm";
-    el.metricPm25Btn.className = "px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:text-slate-900";
-    if (state.currentData) renderForecastChart(state.currentData.hourly);
-  });
-
-  el.refreshAdviceBtn.addEventListener("click", fetchAdvisor);
-  el.profileSelect.addEventListener("change", fetchAdvisor);
-  el.activitySelect.addEventListener("change", fetchAdvisor);
-
-  el.chatForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    sendChatQuestion(el.chatInput.value);
-  });
-
-  el.chatPromptChips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      sendChatQuestion(chip.textContent.trim());
-    });
-  });
-
-  el.clearChatBtn.addEventListener("click", () => {
-    state.chatHistory = [];
-    el.chatMessages.innerHTML =
-      '<div class="text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-3">Chat cleared. Ask a new question about the selected city\'s live air quality.</div>';
-  });
-
-  // Boot sequence: check AI status & default to Madurai
-  (async function init() {
-    await fetchStatus();
-    await loadCityAirQuality("Madurai");
-  })();
+  // Init
+  loadStatus();
+  loadProjects();
 })();

@@ -1,1 +1,1 @@
-"""Service package for Urban Air Quality Assistant."""
+"""Service modules for BriefReady."""
