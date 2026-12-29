@@ -40,7 +40,6 @@ def configure_secrets() -> None:
 def set_active_project(project_id: int) -> None:
     st.session_state.active_project_id = project_id
     st.session_state.page = "Analysis & Evidence"
-    st.rerun()
 
 
 def get_active_project() -> dict[str, Any] | None:
@@ -71,9 +70,12 @@ def render_sidebar(projects: list[dict[str, Any]]) -> str:
         f"Active project: {active['title']}" if active else "Active project: None selected"
     )
     if active:
-        if st.sidebar.button("Open active project", use_container_width=True):
-            st.session_state.page = "Analysis & Evidence"
-            st.rerun()
+        st.sidebar.button(
+            "Open active project",
+            width="stretch",
+            on_click=set_active_project,
+            args=(active["id"],),
+        )
     return st.session_state.page
 
 
@@ -110,8 +112,12 @@ def render_dashboard(projects: list[dict[str, Any]]) -> None:
             col2.progress(
                 int(project["analysis"].get("confidence", {}).get("completeness_percent", 0)) / 100
             )
-            if col3.button("Open", key=f"dashboard-open-{project['id']}"):
-                set_active_project(project["id"])
+            col3.button(
+                "Open",
+                key=f"dashboard-open-{project['id']}",
+                on_click=set_active_project,
+                args=(project["id"],),
+            )
 
 
 def render_new_analysis() -> None:
@@ -206,7 +212,7 @@ def render_analysis(project: dict[str, Any] | None) -> None:
     with tabs[3]:
         evidence = analysis.get("evidence", [])
         if evidence:
-            st.dataframe(evidence, use_container_width=True, hide_index=True)
+            st.dataframe(evidence, width="stretch", hide_index=True)
         else:
             st.info("No evidence rows were generated.")
         with st.expander("Original client request"):
@@ -411,8 +417,12 @@ def render_history() -> None:
             st.markdown(f"**{project['title']}** · {project['status']} · {project['mode']}")
             st.caption(project["client_request"])
             col1, col2 = st.columns([1, 1])
-            if col1.button("Open", key=f"history-open-{project['id']}"):
-                set_active_project(project["id"])
+            col1.button(
+                "Open",
+                key=f"history-open-{project['id']}",
+                on_click=set_active_project,
+                args=(project["id"],),
+            )
             confirm = col2.checkbox("Confirm delete", key=f"confirm-delete-{project['id']}")
             if col2.button("Delete project", key=f"history-delete-{project['id']}"):
                 if not confirm:
