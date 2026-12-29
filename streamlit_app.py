@@ -39,7 +39,7 @@ def configure_secrets() -> None:
 
 def set_active_project(project_id: int) -> None:
     st.session_state.active_project_id = project_id
-    st.session_state.page = "Analysis & Evidence"
+    st.session_state.pending_page = "Analysis & Evidence"
 
 
 def get_active_project() -> dict[str, Any] | None:
@@ -55,10 +55,22 @@ def safe_filename(title: str) -> str:
 def render_sidebar(projects: list[dict[str, Any]]) -> str:
     st.sidebar.title("BriefReady")
     st.sidebar.caption("Smart Project Clarifier")
-    st.sidebar.radio(
+    page_options = [
+        "Dashboard",
+        "New Analysis",
+        "Analysis & Evidence",
+        "Client Questions",
+        "Project Brief",
+        "Deliverables",
+        "Project History",
+    ]
+    pending_page = st.session_state.pop("pending_page", None)
+    if pending_page in page_options:
+        st.session_state.navigation_page = pending_page
+    page = st.sidebar.radio(
         "Navigate",
-        ["Dashboard", "New Analysis", "Analysis & Evidence", "Client Questions", "Project Brief", "Deliverables", "Project History"],
-        key="page",
+        page_options,
+        key="navigation_page",
     )
 
     api_key = get_gemini_api_key()
@@ -76,7 +88,7 @@ def render_sidebar(projects: list[dict[str, Any]]) -> str:
             on_click=set_active_project,
             args=(active["id"],),
         )
-    return st.session_state.page
+    return page
 
 
 def render_dashboard(projects: list[dict[str, Any]]) -> None:
@@ -163,16 +175,26 @@ def render_new_analysis() -> None:
             mode=result.get("mode", "demo"),
         )
     st.session_state.active_project_id = project["id"]
-    st.session_state.page = "Analysis & Evidence"
+    st.session_state.pending_page = "Analysis & Evidence"
     if result.get("mode") == "demo":
-        st.warning(result.get("banner_message") or "Demo Mode analysis completed.")
+        st.session_state.analysis_notice = (
+            "warning",
+            result.get("banner_message") or "Demo Mode analysis completed.",
+        )
     else:
-        st.success(f"Analysis completed with {result.get('model', 'Gemini AI')}.")
+        st.session_state.analysis_notice = (
+            "success",
+            f"Analysis completed with {result.get('model', 'Gemini AI')}.",
+        )
     st.rerun()
 
 
 def render_analysis(project: dict[str, Any] | None) -> None:
     st.title("Analysis & Evidence")
+    notice = st.session_state.pop("analysis_notice", None)
+    if notice:
+        level, message = notice
+        (st.warning if level == "warning" else st.success)(message)
     if not project:
         st.info("Open a project from the dashboard or history, or create a new analysis.")
         return
