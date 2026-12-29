@@ -1,6 +1,6 @@
 # BriefReady - Smart Project Clarifier
 
-BriefReady is a Flask application that turns unclear client project requests into structured requirement analyses, evidence-backed briefs, clarification questions, deliverables and project history.
+BriefReady turns unclear client project requests into structured requirement analyses, evidence-backed briefs, clarification questions, deliverables and project history. It includes a Streamlit interface for Streamlit Community Cloud and the original Flask API.
 
 ## Features
 
@@ -17,6 +17,7 @@ BriefReady is a Flask application that turns unclear client project requests int
 ## Requirements
 
 - Python 3.10 or newer
+- Streamlit
 - Flask
 - python-dotenv
 - google-genai
@@ -35,11 +36,28 @@ Set `GEMINI_API_KEY` in `.env` to use live Gemini analysis. If the key is omitte
 
 ## Run
 
+Run the Streamlit interface locally:
+
+```powershell
+streamlit run streamlit_app.py
+```
+
+Or run the original Flask application and API:
+
 ```powershell
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`.
+Streamlit opens its local URL (normally `http://localhost:8501`). Flask runs at `http://127.0.0.1:5000`.
+
+## Deploy on Streamlit Community Cloud
+
+1. Push this repository to GitHub.
+2. In Streamlit Community Cloud, create an app from this repository.
+3. Select the `main` branch and `streamlit_app.py` as the main file.
+4. Add `GEMINI_API_KEY` in the app's Secrets settings to enable live Gemini analysis. `GEMINI_MODEL` is optional.
+
+Without a key, the app uses Demo Mode. SQLite storage on Streamlit Community Cloud is local to the running app and may not persist across restarts.
 
 ## Test
 
