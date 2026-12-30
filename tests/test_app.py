@@ -8,6 +8,7 @@ import pytest
 
 import app as briefready_app
 import database
+from api.index import VercelPathMiddleware
 
 
 @pytest.fixture
@@ -34,6 +35,38 @@ def test_health_and_status_demo_mode(client, monkeypatch):
     assert body["status"] == "ok"
     assert body["gemini_configured"] is False
     assert body["mode"] == "demo"
+
+
+@pytest.mark.parametrize(
+    ("original_path", "query_string", "expected_query"),
+    [
+        ("/", "__vercel_path=%2F", ""),
+        (
+            "/api/projects",
+            "__vercel_path=%2Fapi%2Fprojects&search=Shop",
+            "search=Shop",
+        ),
+    ],
+)
+def test_vercel_rewrite_restores_original_path_and_query(
+    original_path, query_string, expected_query
+):
+    captured = {}
+
+    def downstream(environ, start_response):
+        captured["path"] = environ["PATH_INFO"]
+        captured["query"] = environ["QUERY_STRING"]
+        return [b"ok"]
+
+    middleware = VercelPathMiddleware(downstream)
+    environ = {
+        "PATH_INFO": "/api/index",
+        "QUERY_STRING": query_string,
+    }
+
+    assert list(middleware(environ, lambda *_args: None)) == [b"ok"]
+    assert captured["path"] == original_path
+    assert captured["query"] == expected_query
 
 
 def test_analyze_empty_and_long_input(client):
