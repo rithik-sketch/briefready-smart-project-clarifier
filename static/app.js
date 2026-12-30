@@ -347,6 +347,8 @@
 
     $("analyse-spinner").classList.remove("hidden");
     $("analyse-btn").disabled = true;
+    $("analyse-btn").setAttribute("aria-busy", "true");
+    $("analyse-button-label").textContent = "Analysing request...";
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
@@ -364,6 +366,8 @@
     } finally {
       $("analyse-spinner").classList.add("hidden");
       $("analyse-btn").disabled = false;
+      $("analyse-btn").setAttribute("aria-busy", "false");
+      $("analyse-button-label").textContent = "Analyse Request";
     }
   });
 

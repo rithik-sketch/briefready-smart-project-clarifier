@@ -18,7 +18,7 @@
 
   <!-- ==================== A. LANDING PAGE ==================== -->
   <div id="landing-view" class="min-h-screen flex flex-col">
-    <header class="max-w-7xl w-full mx-auto px-6 py-5 flex items-center justify-between">
+    <header class="site-header max-w-7xl w-full mx-auto px-6 py-5 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center font-black text-white">B</div>
         <span class="text-xl font-extrabold tracking-tight">BriefReady</span>
@@ -29,79 +29,83 @@
       </div>
     </header>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-12 space-y-20">
-      <!-- Hero -->
-      <section class="text-center max-w-4xl mx-auto space-y-6">
-        <span class="badge badge-info">AI-Powered Requirement Intelligence</span>
-        <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-tight">
-          Turn <span class="gradient-text">Unclear Requests</span> Into Clear Projects.
-        </h1>
-        <p class="text-lg text-slate-300 max-w-2xl mx-auto">
-          BriefReady audits messy client messages, separates confirmed facts from vague assumptions,
-          verifies supporting quotes, and generates client-ready briefs and deliverables.
-        </p>
-        <div class="flex flex-wrap justify-center gap-4 pt-2">
-          <button id="hero-analyse-btn" class="btn-primary text-base px-7 py-3">Analyse a Request</button>
-          <button id="hero-demo-btn" class="btn-secondary text-base px-7 py-3">Explore Demo</button>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-12 space-y-16">
+      <section class="hero-layout">
+        <div class="hero-copy">
+          <span class="badge badge-info"><span class="status-dot"></span> AI-assisted project clarity</span>
+          <h1 class="hero-title">
+            Know exactly what your client <span class="gradient-text">means.</span>
+          </h1>
+          <p class="hero-description">
+            Turn a rough client message into an evidence-backed brief. See what is confirmed,
+            what needs a decision, and what to ask next.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button id="hero-analyse-btn" class="btn-primary text-base px-7 py-3">Analyse a Request <span aria-hidden="true">→</span></button>
+            <button id="hero-demo-btn" class="btn-secondary text-base px-7 py-3">Explore Demo</button>
+          </div>
+          <p class="hero-note"><span aria-hidden="true">✳</span> Grounded in the client’s words. You stay in control.</p>
         </div>
 
-        <!-- Animated Illustration: Unclear -> AI Analysis -> Clear Brief -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8 text-left">
-          <div class="glass-card p-5 pipeline-step">
-            <p class="text-xs font-bold uppercase text-amber-300">1. Unclear Request</p>
-            <p class="text-sm text-slate-200 mt-2 italic">"Build a modern shopping website as soon as possible with payment facilities."</p>
+        <div class="analysis-preview" aria-label="Example of a BriefReady AI request analysis">
+          <div class="preview-topbar">
+            <div class="preview-brand"><span class="preview-mark">B</span><span>BriefReady <span class="preview-muted">/ analysis</span></span></div>
+            <span class="preview-example">EXAMPLE</span>
           </div>
-          <div class="glass-card p-5 pipeline-step">
-            <p class="text-xs font-bold uppercase text-cyan-300">2. AI Evidence Audit</p>
-            <p class="text-sm text-slate-200 mt-2">Flags "modern" &amp; "ASAP" as unclear, extracts quotes, and lists missing scope.</p>
+          <div class="preview-content">
+            <p class="preview-label">CLIENT MESSAGE</p>
+            <blockquote>“We need a modern online shop ready as soon as possible.”</blockquote>
+            <div class="preview-divider"><span>✳</span><span>BriefReady found a few things to clarify</span></div>
+            <div class="preview-result">
+              <span class="result-icon result-confirmed" aria-hidden="true">✓</span>
+              <div><strong>Online shop</strong><small>Clear request · “online shop”</small></div>
+              <span class="result-tag tag-confirmed">CONFIRMED</span>
+            </div>
+            <div class="preview-result">
+              <span class="result-icon result-unclear" aria-hidden="true">~</span>
+              <div><strong>“Modern” design</strong><small>Style reference needs examples</small></div>
+              <span class="result-tag tag-unclear">UNCLEAR</span>
+            </div>
+            <div class="preview-result">
+              <span class="result-icon result-missing" aria-hidden="true">?</span>
+              <div><strong>Launch date</strong><small>No date included in the message</small></div>
+              <span class="result-tag tag-missing">MISSING</span>
+            </div>
           </div>
-          <div class="glass-card p-5 pipeline-step">
-            <p class="text-xs font-bold uppercase text-emerald-300">3. Clear Project Brief</p>
-            <p class="text-sm text-slate-200 mt-2">Prioritised client questions, editable brief, PDF export &amp; deliverables checklist.</p>
-          </div>
+          <div class="preview-footer"><span class="preview-sparkle">✳</span> Example preview · AI analysis can vary</div>
+          <span class="preview-orbit orbit-one" aria-hidden="true"></span>
+          <span class="preview-orbit orbit-two" aria-hidden="true"></span>
         </div>
       </section>
 
-      <!-- Features -->
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div class="glass-card p-6 space-y-2">
-          <h3 class="text-lg font-bold">Evidence Checker</h3>
-          <p class="text-sm text-slate-300">Every extracted requirement is linked to the exact client phrase — never invented.</p>
+      <section class="feature-strip" aria-label="BriefReady benefits">
+        <div class="feature-item">
+          <span class="feature-icon feature-blue" aria-hidden="true">⌕</span>
+          <div><h3>Evidence, not guesswork</h3><p>Trace requirements back to the words that support them.</p></div>
         </div>
-        <div class="glass-card p-6 space-y-2">
-          <h3 class="text-lg font-bold">Smart Client Questions</h3>
-          <p class="text-sm text-slate-300">Auto-generates High, Medium, and Low priority questions to close scope gaps fast.</p>
+        <div class="feature-item">
+          <span class="feature-icon feature-violet" aria-hidden="true">✳</span>
+          <div><h3>Better client questions</h3><p>Find the missing decisions before work gets underway.</p></div>
         </div>
-        <div class="glass-card p-6 space-y-2">
-          <h3 class="text-lg font-bold">Brief &amp; Deliverables</h3>
-          <p class="text-sm text-slate-300">Editable business brief with "To be confirmed" markers, PDF export, and SQLite history.</p>
+        <div class="feature-item">
+          <span class="feature-icon feature-green" aria-hidden="true">↗</span>
+          <div><h3>A brief you can use</h3><p>Refine the details, track deliverables, and export a PDF.</p></div>
         </div>
       </section>
 
-      <!-- How It Works & Benefits -->
-      <section class="glass-card p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div class="space-y-3">
-          <h2 class="text-2xl font-extrabold">How It Works</h2>
-          <ol class="space-y-2 text-sm text-slate-300 list-decimal list-inside">
-            <li>Paste any raw client email, chat message, or RFP.</li>
-            <li>BriefReady classifies Confirmed, Unclear, and Missing requirements.</li>
-            <li>Inspect supporting quotes in the Evidence Audit.</li>
-            <li>Send generated questions to your client and export the final brief as PDF.</li>
-          </ol>
-        </div>
-        <div class="space-y-3">
-          <h2 class="text-2xl font-extrabold">Why Teams Use BriefReady</h2>
-          <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
-            <li>Eliminate scope creep before writing a single line of code.</li>
-            <li>Never confuse an AI assumption with a confirmed client requirement.</li>
-            <li>Save and revisit all analysed projects in local SQLite storage.</li>
-          </ul>
+      <section class="how-section">
+        <div><span class="section-eyebrow">A clearer way to start</span><h2>From rough message to ready brief.</h2></div>
+        <div class="how-steps">
+          <div><span>01</span><p><strong>Paste the request</strong><br />Start with an email, chat, or project note.</p></div>
+          <div><span>02</span><p><strong>Review the evidence</strong><br />Separate stated facts from open questions.</p></div>
+          <div><span>03</span><p><strong>Move forward clearly</strong><br />Share a brief and track the next steps.</p></div>
         </div>
       </section>
     </main>
 
-    <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-400">
-      BriefReady — Understand the client before writing a single line of code. · Privacy: Saved projects are stored locally in SQLite and can be deleted anytime.
+    <footer class="site-footer">
+      <span>BriefReady · Clarity before the kickoff.</span>
+      <span>AI-assisted drafts should always be reviewed by you.</span>
     </footer>
   </div>
 
@@ -191,9 +195,9 @@
             Privacy notice: Analysed requests are saved to your local SQLite database so you can revisit or delete them anytime.
           </p>
           <div class="flex flex-wrap gap-3">
-            <button id="analyse-btn" class="btn-primary flex items-center gap-2">
-              <span id="analyse-spinner" class="spinner hidden"></span>
-              <span>Analyse Request</span>
+            <button id="analyse-btn" class="btn-primary flex items-center gap-2" aria-busy="false">
+              <span id="analyse-spinner" class="spinner hidden" aria-hidden="true"></span>
+              <span id="analyse-button-label" aria-live="polite">Analyse Request</span>
             </button>
             <button id="example-btn" class="btn-secondary">Load Example Request</button>
             <button id="clear-req-btn" class="btn-secondary">Clear</button>
