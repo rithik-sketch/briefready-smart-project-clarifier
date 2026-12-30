@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-DB_PATH = Path(__file__).resolve().parent / "briefready.db"
+if os.environ.get("VERCEL"):
+    DB_PATH = Path("/tmp/briefready.db")
+else:
+    DB_PATH = Path(__file__).resolve().parent / "briefready.db"
 
 
 def get_connection(db_path: Path | str = DB_PATH) -> sqlite3.Connection:
