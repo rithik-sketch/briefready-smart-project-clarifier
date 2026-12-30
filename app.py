@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable, Iterable
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qsl, urlencode
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_file, send_from_directory
@@ -31,6 +33,35 @@ STATIC_DIR = BASE_DIR / "static"
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 init_db()
+
+
+class VercelPathMiddleware:
+    def __init__(self, application: Callable[..., Iterable[bytes]]) -> None:
+        self.application = application
+
+    def __call__(
+        self,
+        environ: dict[str, Any],
+        start_response: Callable[..., Any],
+    ) -> Iterable[bytes]:
+        if environ.get("PATH_INFO") == "/api/index":
+            query_items = parse_qsl(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+            original_path = None
+            remaining_query_items = []
+            for key, value in query_items:
+                if key == "__vercel_path" and original_path is None:
+                    original_path = value
+                else:
+                    remaining_query_items.append((key, value))
+
+            if original_path is not None:
+                environ["PATH_INFO"] = original_path
+                environ["QUERY_STRING"] = urlencode(remaining_query_items)
+
+        return self.application(environ, start_response)
+
+
+app.wsgi_app = VercelPathMiddleware(app.wsgi_app)
 
 
 def _pdf_text(value: Any) -> str:

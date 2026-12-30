@@ -8,7 +8,7 @@ import pytest
 
 import app as briefready_app
 import database
-from api.index import VercelPathMiddleware
+from app import VercelPathMiddleware
 
 
 @pytest.fixture
